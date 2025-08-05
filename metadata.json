@@ -1,0 +1,7 @@
+
+{
+  "name": "Personal Wishlist Savings Tracker",
+  "description": "An interactive web application to track savings towards a personal wishlist, featuring a countdown, progress tracking, and detailed item information.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}
