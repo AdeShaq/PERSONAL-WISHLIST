@@ -1,7 +1,14 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
-import { SavingsRecord } from '../types';
+// Assuming SavingsRecord type is updated in '../types' to include originalAmount and originalCurrency
+interface SavingsRecord {
+  id: number;
+  amount: number; // This is the NGN equivalent stored
+  date: string;
+  type: 'add' | 'remove';
+  originalAmount: number; // The amount as input by the user
+  originalCurrency: 'NGN' | 'USD'; // The currency of the original input
+}
 
 // Custom Confirmation Modal Component
 interface ConfirmationModalProps {
@@ -52,6 +59,9 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [recordToDeleteId, setRecordToDeleteId] = useState<number | null>(null);
 
+  // Define the exchange rate
+  const NGN_TO_USD_RATE = 1500;
+
   useEffect(() => {
     // GSAP animations for modal entry
     gsap.to(backdropRef.current, { opacity: 1, duration: 0.3 });
@@ -75,13 +85,13 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
     });
   };
   
-  // Format currency for display
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-      minimumFractionDigits: 0,
-    }).format(amount);
+  // Format amount with appropriate currency symbol
+  const formatAmountWithSymbol = (amount: number, currency: 'NGN' | 'USD') => {
+    if (currency === 'NGN') {
+      return `₦${new Intl.NumberFormat('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(amount))}`;
+    } else {
+      return `$${new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(amount))}`;
+    }
   };
 
   // Format date for display
@@ -151,17 +161,25 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
                 {history.map((record) => (
                   <li key={record.id} className="flex justify-between items-center bg-gray-700/50 p-3 rounded-lg">
                     <div>
+                      {/* Display original amount and currency */}
                       <span className={`font-bold text-lg ${record.type === 'add' ? 'text-green-400' : 'text-red-400'}`}>
-                        {record.type === 'add' ? '+' : '-'} {formatCurrency(record.amount)}
+                        {record.type === 'add' ? '+' : '-'} {formatAmountWithSymbol(record.originalAmount, record.originalCurrency)}
+                      </span>
+                      {/* Display alternate currency */}
+                      <span className="block text-gray-400 text-xs">
+                        {record.originalCurrency === 'NGN'
+                          ? formatAmountWithSymbol(record.originalAmount / NGN_TO_USD_RATE, 'USD')
+                          : formatAmountWithSymbol(record.originalAmount * NGN_TO_USD_RATE, 'NGN')
+                        }
                       </span>
                       <span className="block text-gray-400 text-xs">{formatDate(record.date)}</span>
                     </div>
                     <button 
                       onClick={() => handleDeleteClick(record.id)} // Call the new handler
                       className="p-2 rounded-full text-gray-500 hover:bg-red-500/20 hover:text-red-400 transition-all duration-200"
-                      aria-label={`Delete entry of ${formatCurrency(record.amount)}`}
+                      aria-label={`Delete entry of ${formatAmountWithSymbol(record.originalAmount, record.originalCurrency)}`}
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 pointer-events-none" viewBox="0 0 20 20" fill="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clipRule="evenodd" />
                       </svg>
                     </button>

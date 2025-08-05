@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { wishlistItems as initialWishlistItems, NGN_TO_USD_RATE } from './constants';
 import { WishlistItem, SavingsRecord } from './types';
@@ -80,33 +79,37 @@ const App: React.FC = () => {
       setItemToEdit(null);
   };
 
-  const handleSave = (amount: number) => {
-    if (amount > 0) {
-      setSavedAmount(prev => prev + amount);
+  // UPDATED: handleSave now accepts originalInputCurrency and originalInputAmount
+  const handleSave = (amountNgn: number, originalInputCurrency: 'NGN' | 'USD', originalInputAmount: number) => {
+    if (amountNgn > 0) {
+      setSavedAmount(prev => prev + amountNgn);
       const newRecord: SavingsRecord = {
         id: Date.now(),
         date: new Date().toISOString(),
-        amount,
+        amount: amountNgn, // Stored as NGN equivalent for total calculations
         type: 'add',
+        originalAmount: originalInputAmount, // Store the user's original input value
+        originalCurrency: originalInputCurrency, // Store the user's original selected currency
       };
       setSavingsHistory(prev => [newRecord, ...prev]);
     }
   };
 
   const handleDeleteRecord = (id: number) => {
-    const newHistory = savingsHistory.filter(record => record.id !== id);
-    
-    // Recalculate total from the updated history to ensure consistency
-    const newTotal = newHistory.reduce((acc, record) => {
-        if (record.type === 'add') {
-            return acc + record.amount;
-        } else { // 'remove' type
-            return acc - record.amount;
-        }
-    }, 0);
-
-    setSavedAmount(Math.max(0, newTotal)); // Ensure it doesn't go below zero
-    setSavingsHistory(newHistory);
+    setSavingsHistory(prevHistory => {
+      const recordToDelete = prevHistory.find(record => record.id === id);
+      if (recordToDelete) {
+        // Adjust savedAmount based on the deleted record's type and NGN amount
+        setSavedAmount(prev => {
+          if (recordToDelete.type === 'add') {
+            return prev - recordToDelete.amount;
+          } else { // 'remove' type
+            return prev + recordToDelete.amount; // Add back the removed amount
+          }
+        });
+      }
+      return prevHistory.filter(record => record.id !== id);
+    });
   };
   
   const handleSaveItem = (itemData: Omit<WishlistItem, 'id' | 'priceUsd'>, id?: number) => {
@@ -130,17 +133,27 @@ const App: React.FC = () => {
       setWishlist(prev => prev.filter(item => item.id !== id));
   };
   
-  const handleRemove = (amount: number) => {
-    if (amount > 0) {
-        setSavedAmount(prev => Math.max(0, prev - amount)); // Ensure savings don't go below 0
+  // UPDATED: handleRemove now accepts originalInputCurrency and originalInputAmount
+  const handleRemove = (amountNgn: number, originalInputCurrency: 'NGN' | 'USD', originalInputAmount: number) => {
+    if (amountNgn > 0) {
+        setSavedAmount(prev => Math.max(0, prev - amountNgn)); // Ensure savings don't go below 0
         const newRecord: SavingsRecord = {
             id: Date.now(),
             date: new Date().toISOString(),
-            amount,
+            amount: amountNgn, // Stored as NGN equivalent
             type: 'remove',
+            originalAmount: originalInputAmount, // Store the user's original input value
+            originalCurrency: originalInputCurrency, // Store the user's original selected currency
         };
         setSavingsHistory(prev => [newRecord, ...prev]);
     }
+  };
+
+  // NEW: handleResetSavings function
+  const handleResetSavings = () => {
+    setSavedAmount(0); // Set saved amount to zero
+    setSavingsHistory([]); // Clear savings history
+    // The remaining amount will automatically update because it's derived from totalCostNgn - savedAmount
   };
 
   return (
@@ -155,7 +168,7 @@ const App: React.FC = () => {
           </p>
         </header>
         
-       <Countdown targetDate="2025-10-31T00:00:00" />
+        <Countdown targetDate="2025-10-31T00:00:00" />
 
         <SavingsTracker
             totalCostNgn={totalCostNgn}
@@ -165,6 +178,7 @@ const App: React.FC = () => {
             onRemove={handleRemove}
             onShowHistory={() => setIsHistoryModalOpen(true)}
             onAddItem={() => handleOpenFormModal(null)}
+            onResetSavings={handleResetSavings}
         />
         <main id="wishlist-container" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 mt-12">
           {wishlist.map((item) => (

@@ -1,4 +1,3 @@
-
 export interface WishlistItem {
   id: number;
   name: string;
@@ -13,8 +12,10 @@ export interface WishlistItem {
 }
 
 export interface SavingsRecord {
-    id: number;
-    date: string;
-    amount: number;
-    type: 'add' | 'remove';
+  id: number;
+  date: string;
+  amount: number; // This is the NGN equivalent stored for calculations
+  type: 'add' | 'remove';
+  originalAmount: number; // The amount as input by the user (e.g., if they input $100)
+  originalCurrency: 'NGN' | 'USD'; // The currency of the original input ('NGN' or 'USD')
 }
