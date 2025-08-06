@@ -9,10 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google/genai": "latest",
+    "gsap": "^3.13.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "@google/genai": "latest",
-    "gsap": "^3.13.0"
+    "tone": "^15.1.22"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

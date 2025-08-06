@@ -1,7 +1,41 @@
-
-import { WishlistItem } from './types';
+import { WishlistItem, TimeBlock, AggregatedWeeklyGoal, Category } from './types'; // Import Category
 
 export const NGN_TO_USD_RATE = 1500;
+
+import { GOMYCODEModule } from './types';
+
+export const initialGOMYCODEModules: GOMYCODEModule[] = [
+    {
+        id: '1',
+        name: 'Introduction to Web Development',
+        progress: 100,
+        progressHistory: []
+    },
+    {
+        id: '2',
+        name: 'JavaScript Fundamentals',
+        progress: 50,
+        progressHistory: []
+    },
+    {
+        id: '3',
+        name: 'React.js Basics',
+        progress: 0,
+        progressHistory: []
+    },
+    {
+        id: '4',
+        name: 'State Management with Redux',
+        progress: 0,
+        progressHistory: []
+    },
+    {
+        id: '5',
+        name: 'Building APIs with Node.js',
+        progress: 0,
+        progressHistory: []
+    },
+];
 
 const rawWishlistData = [
     {
@@ -114,27 +148,177 @@ const rawWishlistData = [
         image: "https://www.thedailyupside.com/wp-content/uploads/2024/05/temu-shopping-bag_05-14-24_connor-lin.png",
         description: "A collection of various small gadgets and accessories to optimize the workspace. This can include cable organizers, desk mats, and other quality-of-life improvements that create a more efficient and pleasant environment."
     },
-{
-    id: 9999, // A unique ID for general notes, unlikely to conflict with real items
-    name: "General Notes",
-    price: "₦0", // No price as it's not a purchasable item
-    priceNgn: 0,
-    priceUsd: 0,
-    jijiUrl: "#",
-    resellerUrl: "#",
-    resellerName: "N/A",
-    image: "https://placehold.co/400x300/334155/ffffff?text=General+Notes", // Placeholder image for general notes
-    status: 'hidden', // Set to 'hidden' so it doesn't appear in main wishlist or quick nav
-    description: "This item serves as a container for general sticky notes not tied to a specific wishlist item.",
-    notes: []
-},
+    {
+        id: 9999, // A unique ID for general notes, unlikely to conflict with real items
+        name: "General Notes",
+        price: "₦0", // No price as it's not a purchasable item
+        jijiUrl: "#",
+        resellerUrl: "#",
+        resellerName: "N/A",
+        image: "https://placehold.co/400x300/334155/ffffff?text=General+Notes", // Placeholder image for general notes
+        status: 'hidden', // Set to 'hidden' so it doesn't appear in main wishlist or quick nav
+        description: "This item serves as a container for general sticky notes not tied to a specific wishlist item.",
+        notes: []
+    },
 ];
+
+// NEW: Schedule Data for Bootcamp Day and Focus Day
+export const bootcampDaySchedule: TimeBlock[] = [
+    { id: 'b1', title: 'Morning Prayer & Reflection', category: 'Personal Growth', startTime: '07:00', endTime: '07:30' },
+    { id: 'b2', title: 'Gym Session', category: 'Fitness', startTime: '07:30', endTime: '08:30' },
+    { id: 'b3', title: 'Breakfast & Prep', category: 'Routine', startTime: '08:30', endTime: '09:00' },
+    { id: 'b4', title: 'GOMYCODE: Deep Work Block', category: 'Coding', startTime: '09:00', endTime: '13:00' },
+    { id: 'b5', title: 'Lunch Break', category: 'Routine', startTime: '13:00', endTime: '14:00' },
+    { id: 'b6', title: 'GOMYCODE: Labs & Projects', category: 'Coding', startTime: '14:00', endTime: '17:00' },
+    { id: 'b7', title: 'Commute / Wind Down', category: 'Routine', startTime: '17:00', endTime: '18:00' },
+    { id: 'b8', title: 'Design Portfolio Work', category: 'Creative', startTime: '18:00', endTime: '19:30' },
+    { id: 'b9', title: 'Dinner', category: 'Routine', startTime: '19:30', endTime: '20:30' },
+    { id: 'b10', title: 'CS50 Coursework', category: 'Coding', startTime: '20:30', endTime: '22:00' },
+    { id: 'b11', title: 'Reading: \'The Pragmatic Programmer\'', category: 'Personal Growth', startTime: '22:00', endTime: '23:00' },
+    { id: 'b12', title: 'Plan Next Day & Shutdown', category: 'Routine', startTime: '23:00', endTime: '00:00' },
+];
+
+export const focusDaySchedule: TimeBlock[] = [
+    { id: 'f1', title: 'Morning Prayer & Reflection', category: 'Personal Growth', startTime: '07:00', endTime: '07:30' },
+    { id: 'f2', title: 'Graphic Design Sprint', category: 'Creative', startTime: '07:30', endTime: '09:00' },
+    { id: 'f3', title: 'Project: Full-Stack App Dev', category: 'Coding', startTime: '09:00', endTime: '12:00' },
+    { id: 'f4', title: 'Lunch & Walk', category: 'Routine', startTime: '12:00', endTime: '13:00' },
+    { id: 'f5', title: 'GOMYCODE: Module Review', category: 'Coding', startTime: '13:00', endTime: '15:00' },
+    { id: 'f6', title: 'Gym Session', category: 'Fitness', startTime: '15:00', endTime: '16:30' },
+    { id: 'f7', title: 'Reading: \'Atomic Habits\'', category: 'Personal Growth', startTime: '16:30', endTime: '18:00' },
+    { id: 'f8', title: 'Dinner', category: 'Routine', startTime: '18:00', endTime: '19:00' },
+    { id: 'f9', title: 'Portfolio Refinement', category: 'Creative', startTime: '19:00', endTime: '22:00' },
+    { id: 'f10', title: 'Free Time / Social', category: 'Routine', startTime: '22:00', endTime: '00:00' },
+];
+
+// Helper function to calculate duration in hours
+const getDurationInHours = (startTime: string, endTime: string): number => {
+    const [startHour, startMin] = startTime.split(':').map(Number);
+    const [endHour, endMin] = endTime.split(':').map(Number);
+
+    let totalStartMinutes = startHour * 60 + startMin;
+    let totalEndMinutes = endHour * 60 + endMin;
+
+    // Handle midnight wrap-around (e.g., 23:00 - 00:00)
+    if (totalEndMinutes < totalStartMinutes) {
+        totalEndMinutes += 24 * 60;
+    }
+
+    return (totalEndMinutes - totalStartMinutes) / 60; // Duration in hours
+};
+
+// Function to calculate weekly aggregated targets based on schedules
+export const calculateWeeklyTargets = (): AggregatedWeeklyGoal[] => {
+    const aggregatedTargets = new Map<string, { totalHours: number; category: Category; unit: string }>();
+
+    // Process Bootcamp Day Schedule (3 days/week)
+    bootcampDaySchedule.forEach(block => {
+        const duration = getDurationInHours(block.startTime, block.endTime);
+        const key = block.title; // Use title as key to aggregate across schedules
+
+        if (aggregatedTargets.has(key)) {
+            aggregatedTargets.get(key)!.totalHours += duration;
+        } else {
+            aggregatedTargets.set(key, { totalHours: duration, category: block.category, unit: 'hours' });
+        }
+    });
+
+    // Process Focus Day Schedule (3 days/week)
+    focusDaySchedule.forEach(block => {
+        const duration = getDurationInHours(block.startTime, block.endTime);
+        const key = block.title;
+
+        if (aggregatedTargets.has(key)) {
+            aggregatedTargets.get(key)!.totalHours += duration;
+        } else {
+            aggregatedTargets.set(key, { totalHours: duration, category: block.category, unit: 'hours' });
+        }
+    });
+
+    // Now, apply the weekly multipliers and create the final AggregatedWeeklyGoal array
+    const finalWeeklyGoals: AggregatedWeeklyGoal[] = [];
+
+    aggregatedTargets.forEach((data, title) => {
+        let multiplier = 0;
+        let unit = data.unit; // Default unit
+
+        // Determine multiplier based on task type
+        if (['Morning Prayer & Reflection', 'Breakfast & Prep', 'Lunch Break', 'Dinner', 'Plan Next Day & Shutdown', 'Lunch & Walk', 'Free Time / Social'].includes(title)) {
+            multiplier = 7; // Daily recurring tasks
+        } else if (title === 'Gym Session') {
+            multiplier = 6; // Fitness tasks
+        } else if (bootcampDaySchedule.some(b => b.title === title)) {
+            multiplier = 3; // Bootcamp-focused tasks
+        } else if (focusDaySchedule.some(f => f.title === title)) {
+            multiplier = 3; // Growth-focused tasks
+        }
+
+        if (multiplier > 0) {
+            finalWeeklyGoals.push({
+                id: title.toLowerCase().replace(/\s/g, '-').replace(/'/g, ''), // Generate a clean ID
+                title: title,
+                category: data.category, // Include category here
+                currentProgress: 0, // This will be updated by user input or other tracking
+                targetProgress: data.totalHours * multiplier,
+                unit: unit,
+            });
+        }
+    });
+
+    // Ensure specific tasks are included with their correct multipliers if missed by general logic
+    // This is a manual override/addition for clarity and to ensure all prompt items are covered.
+    const specificTasks: { title: string; category: Category; duration: number; multiplier: number; unit: string }[] = [
+        // Daily Recurring Tasks (7 days/week) - ensuring they are correctly counted
+        { title: 'Morning Prayer & Reflection', category: 'Personal Growth', duration: getDurationInHours('07:00', '07:30'), multiplier: 7, unit: 'hours' },
+        { title: 'Breakfast & Prep', category: 'Routine', duration: getDurationInHours('08:30', '09:00'), multiplier: 7, unit: 'hours' },
+        { title: 'Lunch Break', category: 'Routine', duration: getDurationInHours('13:00', '14:00'), multiplier: 7, unit: 'hours' },
+        { title: 'Dinner', category: 'Routine', duration: getDurationInHours('19:30', '20:30'), multiplier: 7, unit: 'hours' }, // Using bootcamp duration
+        { title: 'Plan Next Day & Shutdown', category: 'Routine', duration: getDurationInHours('23:00', '00:00'), multiplier: 7, unit: 'hours' },
+        
+        // Bootcamp-Focused Tasks (3 days/week)
+        { title: 'GOMYCODE: Deep Work Block', category: 'Coding', duration: getDurationInHours('09:00', '13:00'), multiplier: 3, unit: 'hours' },
+        { title: 'GOMYCODE: Labs & Projects', category: 'Coding', duration: getDurationInHours('14:00', '17:00'), multiplier: 3, unit: 'hours' },
+        { title: 'CS50 Coursework', category: 'Coding', duration: getDurationInHours('20:30', '22:00'), multiplier: 3, unit: 'hours' },
+        { title: 'Design Portfolio Work', category: 'Creative', duration: getDurationInHours('18:00', '19:30'), multiplier: 3, unit: 'hours' },
+        { title: 'Reading: \'The Pragmatic Programmer\'', category: 'Personal Growth', duration: getDurationInHours('22:00', '23:00'), multiplier: 3, unit: 'hours' },
+
+        // Growth-Focused Tasks (3 days/week)
+        { title: 'Graphic Design Sprint', category: 'Creative', duration: getDurationInHours('07:30', '09:00'), multiplier: 3, unit: 'hours' },
+        { title: 'Project: Full-Stack App Dev', category: 'Coding', duration: getDurationInHours('09:00', '12:00'), multiplier: 3, unit: 'hours' },
+        { title: 'GOMYCODE: Module Review', category: 'Coding', duration: getDurationInHours('13:00', '15:00'), multiplier: 3, unit: 'hours' },
+        { title: 'Portfolio Refinement', category: 'Creative', duration: getDurationInHours('19:00', '22:00'), multiplier: 3, unit: 'hours' },
+        { title: 'Reading: \'Atomic Habits\'', category: 'Personal Growth', duration: getDurationInHours('16:30', '18:00'), multiplier: 3, unit: 'hours' },
+        
+        // Fitness Tasks (6 days/week)
+        { title: 'Gym Session', category: 'Fitness', duration: getDurationInHours('07:30', '08:30'), multiplier: 6, unit: 'hours' }, // Using bootcamp duration
+    ];
+
+    // Use a map to ensure uniqueness and apply correct multipliers, prioritizing specificTasks
+    const finalTargetsMap = new Map<string, AggregatedWeeklyGoal>();
+
+    specificTasks.forEach(task => {
+        finalTargetsMap.set(task.title, {
+            id: task.title.toLowerCase().replace(/\s/g, '-').replace(/'/g, ''),
+            title: task.title,
+            category: task.category, // Ensure category is set
+            currentProgress: 0, // Default to 0, will be loaded from storage
+            targetProgress: task.duration * task.multiplier,
+            unit: task.unit,
+        });
+    });
+
+    return Array.from(finalTargetsMap.values());
+};
+
 
 export const wishlistItems: WishlistItem[] = rawWishlistData.map(item => {
     const priceNgn = parseInt(item.price.replace(/[^0-9]/g, ''), 10) || 0;
+    // Ensure 'status' and 'notes' are initialized if not present in raw data
     return {
         ...item,
         priceNgn,
         priceUsd: priceNgn / NGN_TO_USD_RATE,
+        status: (item as any).status || 'active', // Cast to any to access status if it exists, default to 'active'
+        notes: (item as any).notes || [], // Cast to any to access notes if it exists, default to empty array
     };
 });

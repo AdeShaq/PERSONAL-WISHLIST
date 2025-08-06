@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { WishlistItem } from '../types'; // Adjust path if necessary
 import { NGN_TO_USD_RATE } from '../constants'; // Import NGN_TO_USD_RATE
 import { gsap } from 'gsap';
@@ -16,7 +16,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
   const [resellerUrl, setResellerUrl] = useState('');
   const [resellerName, setResellerName] = useState('');
   const [image, setImage] = useState('');
-  const [description, setDescription] = useState(''); // New state for description
+  const [description, setDescription] = useState(''); // State for description
 
   const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -54,23 +54,24 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || priceNgn <= 0) {
-      alert('Please enter item name and a valid price.'); // Consider a custom modal here
+    if (!name.trim() || priceNgn <= 0) {
+      // Using a simple alert for now, consider a custom modal for better UX
+      alert('Please enter item name and a valid price (greater than 0).');
       return;
     }
 
     const itemData = {
-      name,
+      name: name.trim(),
       price: `₦${priceNgn.toLocaleString()}`, // Re-create original price string
       priceNgn,
-      jijiUrl,
-      resellerUrl,
-      resellerName,
-      image,
-      description, // Include description in saved data
+      jijiUrl: jijiUrl.trim(),
+      resellerUrl: resellerUrl.trim(),
+      resellerName: resellerName.trim(),
+      image: image.trim(),
+      description: description.trim(), // Include description in saved data
     };
-    onSave(itemData, itemToEdit?.id);
-    onClose();
+    onSave(itemData, itemToEdit?.id); // Pass itemToEdit.id if editing, otherwise undefined
+    // onClose is called by onSave in App.tsx
   };
 
   return (

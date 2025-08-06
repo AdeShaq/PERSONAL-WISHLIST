@@ -32,7 +32,8 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
   const [showAddNoteForm, setShowAddNoteForm] = useState(false);
   const [newNoteText, setNewNoteText] = useState('');
   const [newNoteColor, setNewNoteColor] = useState('#FECACA'); // Default color
-  const [selectedItemId, setSelectedItemId] = useState<number | null>(null); // To link new note to an item
+  // Set default selectedItemId to 9999 (General Notes ID)
+  const [selectedItemId, setSelectedItemId] = useState<number | null>(9999); 
   const [editingNoteId, setEditingNoteId] = useState<number | null>(null); // State to track which note is being edited
 
   useEffect(() => {
@@ -50,7 +51,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
           setShowAddNoteForm(false);
           setNewNoteText('');
           setNewNoteColor('#FECACA');
-          setSelectedItemId(null);
+          setSelectedItemId(9999); // Reset to General Notes on close
           setEditingNoteId(null);
         }
       });
@@ -74,15 +75,13 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
       onAddNote(selectedItemId, newNoteText.trim(), newNoteColor, editingNoteId || undefined); // Pass editingNoteId if present
       setNewNoteText('');
       setNewNoteColor('#FECACA');
-      setSelectedItemId(null);
+      setSelectedItemId(9999); // Reset to General Notes after saving
       setEditingNoteId(null); // Clear editing state
       setShowAddNoteForm(false);
     } else if (selectedItemId === null) {
-      // Consider a custom modal for alerts
-      alert('Please select an item to attach the note to.');
+      alert('Please select an item to attach the note to.'); // Consider custom modal
     } else {
-      // Consider a custom modal for alerts
-      alert('Note text cannot be empty.');
+      alert('Note text cannot be empty.'); // Consider custom modal
     }
   };
 
@@ -98,7 +97,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
     setShowAddNoteForm(false);
     setNewNoteText('');
     setNewNoteColor('#FECACA');
-    setSelectedItemId(null);
+    setSelectedItemId(9999); // Reset to General Notes
     setEditingNoteId(null);
   };
 
@@ -216,7 +215,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
                       aria-label="Delete note"
                       title="Delete note"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/24/24" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                       </svg>
                     </button>

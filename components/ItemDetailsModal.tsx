@@ -117,7 +117,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
               >
-                View on Jiji
+                View/Buy
               </a>
             )}
             {item.resellerUrl && item.resellerUrl !== '#' && (
