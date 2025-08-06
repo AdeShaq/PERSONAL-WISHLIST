@@ -9,6 +9,9 @@ export interface WishlistItem {
   resellerName: string;
   image: string;
   description: string;
+  // New properties for wishlist interaction features
+  status: 'active' | 'ticked_off' | 'deleted'; // To track item status for archive
+  notes: { id: number; text: string; color: string; }[]; // For colorful sticky notes
 }
 
 export interface SavingsRecord {
@@ -18,4 +21,11 @@ export interface SavingsRecord {
   type: 'add' | 'remove';
   originalAmount: number; // The amount as input by the user (e.g., if they input $100)
   originalCurrency: 'NGN' | 'USD'; // The currency of the original input ('NGN' or 'USD')
+}
+
+// New interface for custom countdowns (for future implementation)
+export interface CustomCountdown {
+  id: number;
+  name: string;
+  targetDate: string; // ISO string format
 }

@@ -114,6 +114,20 @@ const rawWishlistData = [
         image: "https://www.thedailyupside.com/wp-content/uploads/2024/05/temu-shopping-bag_05-14-24_connor-lin.png",
         description: "A collection of various small gadgets and accessories to optimize the workspace. This can include cable organizers, desk mats, and other quality-of-life improvements that create a more efficient and pleasant environment."
     },
+{
+    id: 9999, // A unique ID for general notes, unlikely to conflict with real items
+    name: "General Notes",
+    price: "₦0", // No price as it's not a purchasable item
+    priceNgn: 0,
+    priceUsd: 0,
+    jijiUrl: "#",
+    resellerUrl: "#",
+    resellerName: "N/A",
+    image: "https://placehold.co/400x300/334155/ffffff?text=General+Notes", // Placeholder image for general notes
+    status: 'hidden', // Set to 'hidden' so it doesn't appear in main wishlist or quick nav
+    description: "This item serves as a container for general sticky notes not tied to a specific wishlist item.",
+    notes: []
+},
 ];
 
 export const wishlistItems: WishlistItem[] = rawWishlistData.map(item => {
