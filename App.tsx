@@ -21,13 +21,18 @@ import GOMYCODETracker from './components/GOMYCODETracker';
 import BookTracker from './components/BookTracker';
 import ProjectTracker from './components/ProjectTracker';
 import HabitTracker from './components/HabitTracker';
-import Settings from './components/Settings'; // Import the new Settings component
-import CurrentBlockModal from './components/CurrentBlockModal'; // Import the new CurrentBlockModal
+import Settings from './components/Settings';
+import CurrentBlockModal from './components/CurrentBlockModal';
+import Navbar from './components/Navbar'; // Import the new Navbar component
 import { gsap } from 'gsap';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
-import * as Tone from 'tone'; // Import Tone.js
+import * as Tone from 'tone';
 
 gsap.registerPlugin(ScrollToPlugin);
+
+// Define Page and SubTab types
+type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'settings';
+type TrackingSubTab = 'gomycode' | 'books' | 'projects' | 'habits';
 
 // Initial empty data for new features, will be populated by user or localStorage
 const emptyIndividualGoals: IndividualGoal[] = [];
@@ -37,8 +42,8 @@ const emptyHabits: Habit[] = [];
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const [currentPage, setCurrentPage] = useState<'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'settings'>('dashboard');
-  const [trackingSubTab, setTrackingSubTab] = useState<'gomycode' | 'books' | 'projects' | 'habits'>('gomycode');
+  const [currentPage, setCurrentPage] = useState<Page>('dashboard');
+  const [trackingSubTab, setTrackingSubTab] = useState<TrackingSubTab>('gomycode');
 
   // Existing states and their localStorage initialization
   const [wishlist, setWishlist] = useState<WishlistItem[]>(() => {
@@ -430,7 +435,7 @@ const App: React.FC = () => {
       isCustomCountdownModalOpen ||
       isAllNotesModalOpen ||
       isCalendarModalOpen ||
-      showCurrentBlockModal; // Include CurrentBlockModal
+      showCurrentBlockModal;
 
     if (anyModalOpen || isLoading) {
       document.body.style.overflow = 'hidden';
@@ -483,7 +488,7 @@ const App: React.FC = () => {
       setIsCustomCountdownModalOpen(false);
       setIsAllNotesModalOpen(false);
       setIsCalendarModalOpen(false);
-      setShowCurrentBlockModal(false); // Close CurrentBlockModal
+      setShowCurrentBlockModal(false);
   };
 
   const handleSave = (amountNgn: number, originalInputCurrency: 'NGN' | 'USD', originalInputAmount: number) => {
@@ -608,7 +613,6 @@ const App: React.FC = () => {
   };
 
   const handleSetNewGoal = (newGoal: number) => {
-    // This alert will be replaced by a custom modal or toast notification later
     alert(`New savings goal set to ₦${newGoal.toLocaleString()}. Note: This app's total goal is currently derived from active wishlist items.`);
     handleCloseModals();
   };
@@ -713,7 +717,7 @@ const App: React.FC = () => {
 
     let current: TimeBlock | null = null;
     let next: TimeBlock | null = null;
-    let timeToNext: number | null = null; // in milliseconds
+    let timeToNext: number | null = null;
 
     const sortedBlocks = [...timeBlocks].sort((a, b) => {
       const [aHour, aMin] = a.startTime.split(':').map(Number);
@@ -785,7 +789,7 @@ const App: React.FC = () => {
   }, [nextBlock, timeToNextBlock]);
 
   // Alarm Logic for Scheduler: Triggers Hard Stop, Transition, and now Block Start Alarms
-  const [currentDayOfWeek, setCurrentDayOfWeek] = useState(new Date().getDay()); // 0 = Sunday, 1 = Monday...
+  const [currentDayOfWeek, setCurrentDayOfWeek] = useState(new Date().getDay());
   const isSunday = currentDayOfWeek === 0;
 
   // Update current day of week every minute to ensure accurate schedule display
@@ -799,13 +803,12 @@ const App: React.FC = () => {
 
   // Effect to automatically set schedule type based on day of week
   useEffect(() => {
-    const today = new Date().getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-    if (today >= 1 && today <= 3) { // Monday, Tuesday, Wednesday
+    const today = new Date().getDay();
+    if (today >= 1 && today <= 3) {
       setSelectedScheduleType('bootcamp');
-    } else if (today >= 4 && today <= 6) { // Thursday, Friday, Saturday
+    } else if (today >= 4 && today <= 6) {
       setSelectedScheduleType('focus');
     }
-    // Sunday (0) will not trigger onSelectScheduleType, leaving it to display rest message
   }, [currentDayOfWeek]);
 
 
@@ -820,43 +823,38 @@ const App: React.FC = () => {
           const blockStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startHour, startMin, 0).getTime();
           let blockEndMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), endHour, endMin, 0).getTime();
 
-          // Handle midnight wrap-around for end time
           if (endHour === 0 && endMin === 0) {
             blockEndMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0).getTime();
           }
 
           const currentTimeMs = now.getTime();
 
-          // Block Start Alarm: When current time is exactly the start time of a block
           const blockStartAlarmId = `${block.id}-block-start-${blockStartMs}`;
           if (
             currentTimeMs >= blockStartMs &&
-            currentTimeMs < blockStartMs + 1000 && // Fire within 1 second of start time
+            currentTimeMs < blockStartMs + 1000 &&
             !firedAlarmsRef.current.has(blockStartAlarmId)
           ) {
             playSound('blockStart');
             console.log(`Block Start Alarm: "${block.title}" has begun!`);
-            setCurrentBlockDetails(block); // Set the block details for the modal
-            setShowCurrentBlockModal(true); // Show the modal
+            setCurrentBlockDetails(block);
+            setShowCurrentBlockModal(true);
 
-            // Send Web Notification for block start
             if (notificationPermission === 'granted') {
               new Notification(`New Block Started: ${block.title}`, {
                 body: `Time for ${block.category} from ${block.startTime} to ${block.endTime}.`,
-                icon: '/icon-192x192.png', // You might want to add a proper icon path
-                silent: false // Play notification sound (browser default)
+                icon: '/icon-192x192.png',
+                silent: false
               });
             }
 
             firedAlarmsRef.current.add(blockStartAlarmId);
           }
 
-
-          // Hard Stop Alarm: When current time is exactly the end time of a block
           const hardStopAlarmId = `${block.id}-hard-stop-${blockEndMs}`;
           if (
             currentTimeMs >= blockEndMs &&
-            currentTimeMs < blockEndMs + 1000 && // Fire within 1 second of end time
+            currentTimeMs < blockEndMs + 1000 &&
             !firedAlarmsRef.current.has(hardStopAlarmId)
           ) {
             playSound('hardStop');
@@ -864,12 +862,11 @@ const App: React.FC = () => {
             firedAlarmsRef.current.add(hardStopAlarmId);
           }
 
-          // Transition Alarm: X minutes before the end of a block
           const transitionPointMs = blockEndMs - (transitionAlarmMinutes * 60 * 1000);
           const transitionAlarmId = `${block.id}-transition-${transitionPointMs}`;
           if (
             currentTimeMs >= transitionPointMs &&
-            currentTimeMs < transitionPointMs + 1000 && // Fire within 1 second of transition point
+            currentTimeMs < transitionPointMs + 1000 &&
             !firedAlarmsRef.current.has(transitionAlarmId)
           ) {
             playSound('transition');
@@ -878,7 +875,6 @@ const App: React.FC = () => {
           }
         });
 
-        // Clean up fired alarms for blocks that have passed long ago (e.g., after an hour)
         const oneHourAgo = now.getTime() - (60 * 60 * 1000);
         firedAlarmsRef.current.forEach(alarmId => {
           const parts = alarmId.split('-');
@@ -890,18 +886,15 @@ const App: React.FC = () => {
       }
     };
 
-    const alarmInterval = setInterval(updateAlarms, 1000); // Check every second for alarms
-    updateAlarms(); // Initial call
+    const alarmInterval = setInterval(updateAlarms, 1000);
+    updateAlarms();
     return () => clearInterval(alarmInterval);
   }, [timeBlocks, enableAlarms, transitionAlarmMinutes, playSound, isSunday, notificationPermission]);
 
-
-  // Scroll to top function
   const scrollToTop = () => {
     gsap.to(window, { duration: 1, scrollTo: { y: 0 }, ease: "power2.out" });
   };
 
-  // Function to handle any user interaction to start AudioContext
   const handleUserGesture = useCallback(() => {
     if (!isAudioContextStarted && Tone.context.state !== 'running') {
       Tone.start().then(() => {
@@ -911,14 +904,34 @@ const App: React.FC = () => {
     }
   }, [isAudioContextStarted]);
 
+  // Centralized page change handler
+  const handlePageChange = (page: Page, subTab?: TrackingSubTab) => {
+    setCurrentPage(page);
+    if (page === 'tracking' && subTab) {
+      setTrackingSubTab(subTab);
+    }
+  };
 
-  // Render LoadingScreen if isLoading is true
+  // Refactored tracking tabs array
+  const trackingTabsInfo = [
+    { key: 'gomycode' as TrackingSubTab, label: 'GOMYCODE' },
+    { key: 'books' as TrackingSubTab, label: 'Books' },
+    { key: 'projects' as TrackingSubTab, label: 'Projects' },
+    { key: 'habits' as TrackingSubTab, label: 'Habits' },
+  ];
+
   if (isLoading) {
     return <LoadingScreen onComplete={() => setIsLoading(false)} />;
   }
 
   return (
-    <div className="bg-gray-900 min-h-screen font-poppins text-white relative pb-16" onClick={handleUserGesture}>
+    <div className="bg-gray-900 min-h-screen font-poppins text-white relative" onClick={handleUserGesture}>
+      <Navbar
+        currentPage={currentPage}
+        currentTrackingSubTab={trackingSubTab}
+        onPageChange={handlePageChange}
+      />
+
       {/* Main Content Area - Conditionally render based on currentPage */}
       {currentPage === 'dashboard' && (
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
@@ -943,10 +956,9 @@ const App: React.FC = () => {
           onAddTimeBlock={handleAddTimeBlock}
           onUpdateTimeBlock={handleUpdateTimeBlock}
           onDeleteTimeBlock={handleDeleteTimeBlock}
-          // Pass alarm states and setters to Scheduler
           enableAlarms={enableAlarms}
           transitionAlarmMinutes={transitionAlarmMinutes}
-          playSound={playSound} // Pass playSound to Scheduler
+          playSound={playSound}
         />
       )}
 
@@ -955,79 +967,33 @@ const App: React.FC = () => {
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">
             Progress Tracking
           </h2>
-          <div className="flex justify-center space-x-4 mb-8">
-            <button
-              onClick={() => setTrackingSubTab('gomycode')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-                trackingSubTab === 'gomycode' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-              }`}
-            >
-              GOMYCODE
-            </button>
-            <button
-              onClick={() => setTrackingSubTab('books')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-                trackingSubTab === 'books' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-              }`}
-            >
-              Books
-            </button>
-            <button
-              onClick={() => setTrackingSubTab('projects')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-                trackingSubTab === 'projects' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-              }`}
-            >
-              Projects
-            </button>
-            <button
-              onClick={() => setTrackingSubTab('habits')}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-                trackingSubTab === 'habits' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-              }`}
-            >
-              Habits
-            </button>
+          <div className="flex justify-center flex-wrap gap-2 mb-8">
+            {trackingTabsInfo.map(tab => (
+               <button
+                key={tab.key}
+                onClick={() => setTrackingSubTab(tab.key)}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
+                  trackingSubTab === tab.key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          {/* Render content based on trackingSubTab */}
-          {trackingSubTab === 'gomycode' && (
-            <GOMYCODETracker modules={gomycodeModules} onToggleModule={handleToggleGomycodeModule} />
-          )}
-          {trackingSubTab === 'books' && (
-            <BookTracker
-              books={books}
-              onAddBook={handleAddBook}
-              onUpdateBook={handleUpdateBook}
-              onDeleteBook={handleDeleteBook}
-            />
-          )}
+          {trackingSubTab === 'gomycode' && <GOMYCODETracker modules={gomycodeModules} onToggleModule={handleToggleGomycodeModule} />}
+          {trackingSubTab === 'books' && <BookTracker books={books} onAddBook={handleAddBook} onUpdateBook={handleUpdateBook} onDeleteBook={handleDeleteBook} />}
           {trackingSubTab === 'projects' && (
             <>
-              <ProjectTracker
-                tasks={projectTasks}
-                onAddTask={handleAddProjectTask}
-                onUpdateTask={handleUpdateProjectTask}
-                onDeleteTask={handleDeleteProjectTask}
-              />
+              <ProjectTracker tasks={projectTasks} onAddTask={handleAddProjectTask} onUpdateTask={handleUpdateProjectTask} onDeleteTask={handleDeleteProjectTask} />
               <div className="text-center mt-6">
-                <button
-                  onClick={handleClearAllProjectTasks}
-                  className="px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors duration-300"
-                >
+                <button onClick={handleClearAllProjectTasks} className="px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors duration-300">
                   Clear All Projects
                 </button>
               </div>
             </>
           )}
-          {trackingSubTab === 'habits' && (
-            <HabitTracker
-              habits={habits}
-              onAddHabit={handleAddHabit}
-              onToggleHabitDay={handleToggleHabitDay}
-              onDeleteHabit={handleDeleteHabit}
-            />
-          )}
+          {trackingSubTab === 'habits' && <HabitTracker habits={habits} onAddHabit={handleAddHabit} onToggleHabitDay={handleToggleHabitDay} onDeleteHabit={handleDeleteHabit} />}
         </div>
       )}
 
@@ -1042,12 +1008,10 @@ const App: React.FC = () => {
             </p>
           </header>
 
-          {/* Main Countdown Timer - Now syncs with Scheduler */}
           <div onClick={() => setIsCalendarModalOpen(true)} className="cursor-pointer">
             <Countdown targetDate="2025-10-31T00:00:00" />
           </div>
 
-          {/* Custom Countdowns Section */}
           {customCountdowns.length > 0 && (
             <section className="mt-8 p-6 bg-gray-800 border border-gray-700 rounded-2xl shadow-lg space-y-4">
               <h2 className="text-2xl font-bold text-white mb-4">My Custom Countdowns</h2>
@@ -1062,7 +1026,6 @@ const App: React.FC = () => {
             </section>
           )}
 
-          {/* Savings Tracker */}
           <SavingsTracker
               totalCostNgn={totalCostNgn}
               totalCostUsd={totalCostUsd}
@@ -1076,22 +1039,14 @@ const App: React.FC = () => {
               onAddCustomCountdown={() => setIsCustomCountdownModal(true)}
           />
 
-          {/* Button to open All Notes Modal */}
           <div className="text-center mt-8">
-            <button
-              onClick={() => setIsAllNotesModalOpen(true)}
-              className="px-6 py-3 bg-purple-500 text-white font-bold rounded-lg hover:bg-purple-600 transition-colors duration-300"
-            >
+            <button onClick={() => setIsAllNotesModalOpen(true)} className="px-6 py-3 bg-purple-500 text-white font-bold rounded-lg hover:bg-purple-600 transition-colors duration-300">
               View All Notes
             </button>
           </div>
 
-          {/* Items Quick Navigation Section */}
-          {activeWishlistItems.length > 0 && (
-            <QuickNavigation items={activeWishlistItems} />
-          )}
+          {activeWishlistItems.length > 0 && <QuickNavigation items={activeWishlistItems} />}
 
-          {/* Main Wishlist Items Grid */}
           <main id="wishlist-container" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 mt-12">
             {activeWishlistItems.map((item) => (
               <WishlistItemCard 
@@ -1107,14 +1062,7 @@ const App: React.FC = () => {
             ))}
           </main>
 
-          {/* Archive/History List Section */}
-          {archiveWishlistItems.length > 0 && (
-            <ArchiveList 
-              items={archiveWishlistItems} 
-              onReactivate={handleToggleItemStatus}
-              onPermanentDelete={handlePermanentDelete}
-            />
-          )}
+          {archiveWishlistItems.length > 0 && <ArchiveList items={archiveWishlistItems} onReactivate={handleToggleItemStatus} onPermanentDelete={handlePermanentDelete} />}
         </div>
       )}
 
@@ -1128,92 +1076,27 @@ const App: React.FC = () => {
           setHardStopAlarmSound={setHardStopAlarmSound}
           transitionAlarmSound={transitionAlarmSound}
           setTransitionAlarmSound={setTransitionAlarmSound}
-          playSound={playSound} // Pass playSound to Settings
-          notificationPermission={notificationPermission} // Pass notification permission
-          requestNotificationPermission={requestNotificationPermission} // Pass permission request function
+          playSound={playSound}
+          notificationPermission={notificationPermission}
+          requestNotificationPermission={requestNotificationPermission}
         />
       )}
 
       {/* Modals */}
-      {selectedItem && (
-        <ItemDetailsModal
-          item={selectedItem}
-          onClose={handleCloseModals}
-          onDoubleClick={handleCloseModals}
-          onAddNote={handleAddNote}
-          onDeleteNote={handleDeleteNote}
-        />
-      )}
-
-      {isHistoryModalOpen && (
-          <SavingsHistoryModal 
-            history={savingsHistory}
-            onClose={handleCloseModals}
-            onDelete={handleDeleteRecord}
-          />
-      )}
-
-      {isFormModalOpen && (
-          <ItemFormModal
-            onClose={handleCloseModals}
-            onSave={handleSaveItem}
-            itemToEdit={itemToEdit}
-          />
-      )}
-
-      {/* Goal Setting Modal */}
-      {isGoalSettingModalOpen && (
-        <GoalSettingModal
-          isOpen={isGoalSettingModalOpen}
-          onClose={handleCloseModals}
-          onSetGoal={handleSetNewGoal}
-          currentTotalCostNgn={totalCostNgn}
-        />
-      )}
-
-      {/* Custom Countdown Modal */}
-      {isCustomCountdownModalOpen && (
-        <CustomCountdownModal
-          isOpen={isCustomCountdownModalOpen}
-          onClose={handleCloseModals}
-          onAddCustomCountdown={handleAddCustomCountdown}
-        />
-      )}
-
-      {/* All Notes Modal */}
-      {isAllNotesModalOpen && (
-        <AllNotesModal
-          isOpen={isAllNotesModalOpen}
-          onClose={handleCloseModals}
-          wishlist={wishlist}
-          onAddNote={handleAddNote}
-          onDeleteNote={handleDeleteNote}
-        />
-      )}
-
-      {/* Calendar Modal */}
-      {isCalendarModalOpen && (
-        <CalendarModal
-          isOpen={isCalendarModalOpen}
-          onClose={handleCloseModals}
-          wishlist={wishlist}
-          onAddNote={handleAddNote}
-          onDeleteNote={handleDeleteNote}
-        />
-      )}
-
-      {/* Current Block Modal */}
-      <CurrentBlockModal
-        isOpen={showCurrentBlockModal}
-        onClose={() => setShowCurrentBlockModal(false)}
-        block={currentBlockDetails}
-      />
+      {selectedItem && <ItemDetailsModal item={selectedItem} onClose={handleCloseModals} onDoubleClick={handleCloseModals} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
+      {isHistoryModalOpen && <SavingsHistoryModal history={savingsHistory} onClose={handleCloseModals} onDelete={handleDeleteRecord} />}
+      {isFormModalOpen && <ItemFormModal onClose={handleCloseModals} onSave={handleSaveItem} itemToEdit={itemToEdit} />}
+      {isGoalSettingModalOpen && <GoalSettingModal isOpen={isGoalSettingModalOpen} onClose={handleCloseModals} onSetGoal={handleSetNewGoal} currentTotalCostNgn={totalCostNgn} />}
+      {isCustomCountdownModalOpen && <CustomCountdownModal isOpen={isCustomCountdownModalOpen} onClose={handleCloseModals} onAddCustomCountdown={handleAddCustomCountdown} />}
+      {isAllNotesModalOpen && <AllNotesModal isOpen={isAllNotesModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
+      {isCalendarModalOpen && <CalendarModal isOpen={isCalendarModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
+      <CurrentBlockModal isOpen={showCurrentBlockModal} onClose={() => setShowCurrentBlockModal(false)} block={currentBlockDetails} />
 
       {/* Sticky Back to Top Button */}
       {showBackToTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-20 right-8 bg-teal-500 text-white p-4 rounded-full shadow-lg hover:bg-teal-600 transition-colors duration-300 z-50 animate-bounce"
+          className="fixed bottom-8 right-8 bg-teal-500 text-white p-4 rounded-full shadow-lg hover:bg-teal-600 transition-colors duration-300 z-40 animate-bounce"
           aria-label="Back to top"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1221,52 +1104,6 @@ const App: React.FC = () => {
           </svg>
         </button>
       )}
-
-      {/* Navigation Bar - Moved to bottom and made sticky */}
-      <nav className="bg-gray-900 p-4 shadow-md fixed bottom-0 left-0 w-full z-40">
-        <div className="container mx-auto flex justify-center space-x-6">
-          <button
-            onClick={() => { setCurrentPage('dashboard'); handleUserGesture(); }}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-              currentPage === 'dashboard' ? 'bg-teal-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Dashboard
-          </button>
-          <button
-            onClick={() => { setCurrentPage('scheduler'); handleUserGesture(); }}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-              currentPage === 'scheduler' ? 'bg-teal-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Scheduler
-          </button>
-          <button
-            onClick={() => { setCurrentPage('tracking'); handleUserGesture(); }}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-              trackingSubTab === 'gomycode' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Tracking
-          </button>
-          <button
-            onClick={() => { setCurrentPage('wishlist'); handleUserGesture(); }}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-              currentPage === 'wishlist' ? 'bg-teal-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Wishlist
-          </button>
-          <button
-            onClick={() => { setCurrentPage('settings'); handleUserGesture(); }}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-              currentPage === 'settings' ? 'bg-teal-600 text-white' : 'text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            Settings
-          </button>
-        </div>
-      </nav>
     </div>
   );
 };
