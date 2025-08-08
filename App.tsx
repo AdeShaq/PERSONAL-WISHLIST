@@ -24,6 +24,7 @@ import HabitTracker from './components/HabitTracker';
 import Settings from './components/Settings';
 import CurrentBlockModal from './components/CurrentBlockModal';
 import Navbar from './components/Navbar';
+import MobileNavigation from './components/MobileNavigation';
 import CalculatorModal from './components/CalculatorModal';
 import OnboardingModal from './components/OnboardingModal';
 import ReminderModal, { Reminder } from './components/ReminderModal';
@@ -36,7 +37,7 @@ import * as Tone from 'tone';
 gsap.registerPlugin(ScrollToPlugin);
 
 // Define Page and SubTab types
-type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'reminders' | 'settings';
+type Page = 'home' | 'wishlist' | 'scheduler' | 'tracking' | 'gomycode' | 'books' | 'projects' | 'habits' | 'reminders' | 'settings';
 type TrackingSubTab = 'gomycode' | 'books' | 'projects' | 'habits';
 
 // Initial empty data for new features, will be populated by user or localStorage
@@ -48,7 +49,7 @@ const emptyHabits: Habit[] = [];
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [currentPage, setCurrentPage] = useState<Page>('dashboard');
+  const [currentPage, setCurrentPage] = useState<Page>('home');
   const [trackingSubTab, setTrackingSubTab] = useState<TrackingSubTab>('gomycode');
 
   // Existing states and their localStorage initialization
@@ -109,13 +110,61 @@ const App: React.FC = () => {
   
   const [enableTransitionAlarm, setEnableTransitionAlarm] = useState<boolean>(() => { const d = localStorage.getItem('enableTransitionAlarm'); return d ? JSON.parse(d) : true; });
   const [enableBlockStartAlarm, setEnableBlockStartAlarm] = useState<boolean>(() => { const d = localStorage.getItem('enableBlockStartAlarm'); return d ? JSON.parse(d) : true; });
-  const [alarmVolume, setAlarmVolume] = useState<number>(() => { const d = localStorage.getItem('alarmVolume'); return d ? JSON.parse(d) : 0; }); // Stored as dB from -60 to 0
+  const [alarmVolume, setAlarmVolume] = useState<number>(() => { const d = localStorage.getItem('alarmVolume'); return d ? JSON.parse(d) : -10; }); // Stored as dB from -60 to 0, default to -10dB (audible)
   const [transitionAlarmMinutes, setTransitionAlarmMinutes] = useState<number>(() => { const d = localStorage.getItem('transitionAlarmMinutes'); return d ? parseInt(d, 10) : 5; });
+
+  // New alarm customization states
+  const [alarmType, setAlarmType] = useState<string>(() => {
+    const saved = localStorage.getItem('alarmType');
+    return saved ? saved : 'beep';
+  });
+  const [customAlarmFile, setCustomAlarmFile] = useState<string | null>(() => {
+    const saved = localStorage.getItem('customAlarmFile');
+    return saved ? saved : null;
+  });
 
   // Currency Rate State
   const [ngnToUsdRate, setNgnToUsdRate] = useState<number>(() => {
     const savedRate = localStorage.getItem('ngnToUsdRate');
     return savedRate ? JSON.parse(savedRate) : 1500; // Default to 1500 if not set
+  });
+
+  // Custom Schedule Types State
+  const [customScheduleTypes, setCustomScheduleTypes] = useState<{
+    [key: string]: { name: string; description: string; days: string[]; timeBlocks: TimeBlock[] }
+  }>(() => {
+    try {
+      const saved = localStorage.getItem('customScheduleTypes');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Available currencies for wishlist
+  const [availableCurrencies, setAvailableCurrencies] = useState<{
+    [key: string]: { symbol: string; rate: number; name: string }
+  }>(() => {
+    try {
+      const saved = localStorage.getItem('availableCurrencies');
+      return saved ? JSON.parse(saved) : {
+        'NGN': { symbol: '₦', rate: 1, name: 'Nigerian Naira' },
+        'USD': { symbol: '$', rate: ngnToUsdRate, name: 'US Dollar' },
+        'EUR': { symbol: '€', rate: ngnToUsdRate * 0.85, name: 'Euro' },
+        'GBP': { symbol: '£', rate: ngnToUsdRate * 0.75, name: 'British Pound' }
+      };
+    } catch {
+      return {
+        'NGN': { symbol: '₦', rate: 1, name: 'Nigerian Naira' },
+        'USD': { symbol: '$', rate: ngnToUsdRate, name: 'US Dollar' },
+        'EUR': { symbol: '€', rate: ngnToUsdRate * 0.85, name: 'Euro' },
+        'GBP': { symbol: '£', rate: ngnToUsdRate * 0.75, name: 'British Pound' }
+      };
+    }
+  });
+
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(() => {
+    return localStorage.getItem('selectedCurrency') || 'NGN';
   });
 
 
@@ -341,10 +390,86 @@ const App: React.FC = () => {
   const firedAlarmsRef = useRef<Set<string>>(new Set());
 
   const playSound = useCallback((soundType: 'hardStop' | 'transition' | 'blockStart') => {
-    const playDisturbingAlarm = () => {
+    // Handle custom alarm file
+    if (alarmType === 'custom' && customAlarmFile) {
+      const audio = new Audio(customAlarmFile);
+      audio.volume = Math.min(1, Math.max(0, (alarmVolume + 60) / 60)); // Convert dB to 0-1 range
+      audio.play().catch(console.error);
+      return;
+    }
+
+    const playAlarmByType = () => {
       if (Tone.context.state !== 'running') return;
       
-      // Create multiple synths for layered disturbing sound
+      const volume = Math.max(-10, alarmVolume);
+      
+      // Different alarm implementations based on selected type
+      switch (alarmType) {
+        case 'beep':
+          playBeepAlarm(volume, soundType);
+          break;
+        case 'chime':
+          playChimeAlarm(volume, soundType);
+          break;
+        case 'bell':
+          playBellAlarm(volume, soundType);
+          break;
+        case 'digital':
+          playDigitalAlarm(volume, soundType);
+          break;
+        default:
+          playBeepAlarm(volume, soundType); // Fallback to beep
+      }
+    };
+
+    const playBeepAlarm = (volume: number, type: string) => {
+      const synth = new Tone.Synth({
+        oscillator: { type: "square" },
+        envelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.1 }
+      }).toDestination();
+      synth.volume.value = volume;
+      
+      if (type === 'hardStop' || type === 'blockStart') {
+        for (let i = 0; i < 6; i++) {
+          synth.triggerAttackRelease("C6", "16n", Tone.now() + i * 0.15);
+        }
+      } else {
+        for (let i = 0; i < 3; i++) {
+          synth.triggerAttackRelease("A5", "8n", Tone.now() + i * 0.3);
+        }
+      }
+      setTimeout(() => synth.dispose(), 2000);
+    };
+
+    const playChimeAlarm = (volume: number, type: string) => {
+      const synth = new Tone.Synth({
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.1, decay: 0.3, sustain: 0.5, release: 0.8 }
+      }).toDestination();
+      synth.volume.value = volume;
+      
+      const notes = type === 'hardStop' || type === 'blockStart' 
+        ? ["C5", "E5", "G5", "C6"] 
+        : ["C5", "E5", "G5"];
+      
+      notes.forEach((note, i) => {
+        synth.triggerAttackRelease(note, "4n", Tone.now() + i * 0.2);
+      });
+      setTimeout(() => synth.dispose(), 2000);
+    };
+
+    const playBellAlarm = (volume: number, type: string) => {
+      const synth = new Tone.MetalSynth().toDestination();
+      synth.volume.value = volume;
+      
+      const count = type === 'hardStop' || type === 'blockStart' ? 5 : 3;
+      for (let i = 0; i < count; i++) {
+        synth.triggerAttackRelease("C4", "4n", Tone.now() + i * 0.5);
+      }
+      setTimeout(() => synth.dispose(), 3000);
+    };
+
+    const playDigitalAlarm = (volume: number, type: string) => {
       const synth1 = new Tone.Synth({
         oscillator: { type: "sawtooth" },
         envelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.1 }
@@ -355,66 +480,31 @@ const App: React.FC = () => {
         envelope: { attack: 0.01, decay: 0.2, sustain: 0.6, release: 0.2 }
       }).toDestination();
       
-      const noiseSynth = new Tone.NoiseSynth({
-        noise: { type: "pink" },
-        envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 0.1 }
-      }).toDestination();
+      synth1.volume.value = volume;
+      synth2.volume.value = volume;
       
-      // Set volume to maximum (0 dB is max, -60 dB is min)
-      const maxVolume = Math.max(-10, alarmVolume); // Ensure it's loud
-      synth1.volume.value = maxVolume;
-      synth2.volume.value = maxVolume;
-      noiseSynth.volume.value = maxVolume - 10; // Slightly quieter noise
-      
-      // Different alarm patterns based on type
-      if (soundType === 'hardStop' || soundType === 'blockStart') {
-        // URGENT ALARM - Very disturbing pattern
-        const urgentPattern = () => {
-          const now = Tone.now();
-          // Rapid fire high-pitched beeps
-          for (let i = 0; i < 8; i++) {
-            synth1.triggerAttackRelease("C6", "32n", now + i * 0.1);
-            synth2.triggerAttackRelease("G5", "32n", now + i * 0.1 + 0.05);
-          }
-          // Add noise bursts
-          for (let i = 0; i < 4; i++) {
-            noiseSynth.triggerAttackRelease("32n", now + i * 0.2);
-          }
-        };
-        
-        // Play the pattern multiple times
-        urgentPattern();
-        setTimeout(urgentPattern, 1000);
-        setTimeout(urgentPattern, 2000);
-        setTimeout(urgentPattern, 3000);
-        
-      } else if (soundType === 'transition') {
-        // WARNING ALARM - Attention-grabbing but less intense
-        const warningPattern = () => {
-          const now = Tone.now();
-          // Alternating high-low pattern
-          synth1.triggerAttackRelease("A5", "8n", now);
-          synth2.triggerAttackRelease("D4", "8n", now + 0.2);
-          synth1.triggerAttackRelease("A5", "8n", now + 0.4);
-          synth2.triggerAttackRelease("D4", "8n", now + 0.6);
-          noiseSynth.triggerAttackRelease("16n", now + 0.8);
-        };
-        
-        // Play pattern twice
-        warningPattern();
-        setTimeout(warningPattern, 1200);
+      if (type === 'hardStop' || type === 'blockStart') {
+        const now = Tone.now();
+        for (let i = 0; i < 8; i++) {
+          synth1.triggerAttackRelease("C6", "32n", now + i * 0.1);
+          synth2.triggerAttackRelease("G5", "32n", now + i * 0.1 + 0.05);
+        }
+      } else {
+        const now = Tone.now();
+        synth1.triggerAttackRelease("A5", "8n", now);
+        synth2.triggerAttackRelease("D4", "8n", now + 0.2);
+        synth1.triggerAttackRelease("A5", "8n", now + 0.4);
+        synth2.triggerAttackRelease("D4", "8n", now + 0.6);
       }
       
-      // Clean up synths after use
       setTimeout(() => {
         synth1.dispose();
         synth2.dispose();
-        noiseSynth.dispose();
-      }, 5000);
+      }, 2000);
     };
     
     const startAudio = () => {
-      playDisturbingAlarm();
+      playAlarmByType();
       
       // Add visual alarm indicator
       setShowVisualAlarm(true);
@@ -432,7 +522,7 @@ const App: React.FC = () => {
     } else {
         startAudio();
     }
-  }, [alarmVolume]);
+  }, [alarmVolume, alarmType, customAlarmFile]);
 
   const requestNotificationPermission = useCallback(async () => {
     if (!('Notification' in window)) {
@@ -453,6 +543,217 @@ const App: React.FC = () => {
     }
   }, []);
 
+  // Data clearing function
+  const handleClearData = useCallback((dataType: 'all' | 'wishlist' | 'schedules' | 'tracking' | 'reminders') => {
+    switch (dataType) {
+      case 'all':
+        // Clear all localStorage data
+        const keysToKeep = ['alarmType', 'customAlarmFile', 'alarmVolume', 'enableTransitionAlarm', 'enableBlockStartAlarm', 'transitionAlarmMinutes', 'ngnToUsdRate'];
+        const allKeys = Object.keys(localStorage);
+        allKeys.forEach(key => {
+          if (!keysToKeep.includes(key)) {
+            localStorage.removeItem(key);
+          }
+        });
+        // Reset all state to initial values
+        setWishlist([]);
+        setSavedAmount(0);
+        setSavingsHistory([]);
+        setCustomCountdowns([]);
+        setIndividualGoals([]);
+        setBooks([]);
+        setProjectTasks([]);
+        setHabits([]);
+        setReminders([]);
+        setBootcampTimeBlocks(bootcampDaySchedule.map(b => ({ ...b, isCompleted: false })));
+        setGrowthTimeBlocks(growthDaySchedule.map(b => ({ ...b, isCompleted: false })));
+        setRestTimeBlocks(restDaySchedule.map(b => ({ ...b, isCompleted: false })));
+        setGomycodeModules(initialGOMYCODEModules);
+        setMainCountdownTargetDate("2025-10-31T00:00:00");
+        break;
+        
+      case 'wishlist':
+        localStorage.removeItem('wishlistItems');
+        setWishlist([]);
+        break;
+        
+
+      case 'schedules':
+        localStorage.removeItem('bootcampTimeBlocks');
+        localStorage.removeItem('growthTimeBlocks');
+        localStorage.removeItem('restTimeBlocks');
+        localStorage.removeItem('selectedScheduleType');
+        localStorage.removeItem('weeklyGoals');
+        setBootcampTimeBlocks(bootcampDaySchedule.map(b => ({ ...b, isCompleted: false })));
+        setGrowthTimeBlocks(growthDaySchedule.map(b => ({ ...b, isCompleted: false })));
+        setRestTimeBlocks(restDaySchedule.map(b => ({ ...b, isCompleted: false })));
+        setWeeklyGoals(calculateWeeklyTargets());
+        break;
+        
+      case 'tracking':
+        localStorage.removeItem('individualGoals');
+        localStorage.removeItem('gomycodeModules');
+        localStorage.removeItem('books');
+        localStorage.removeItem('projectTasks');
+        localStorage.removeItem('habits');
+        setIndividualGoals([]);
+        setGomycodeModules(initialGOMYCODEModules);
+        setBooks([]);
+        setProjectTasks([]);
+        setHabits([]);
+        break;
+        
+      case 'reminders':
+        localStorage.removeItem('reminders');
+        setReminders([]);
+        break;
+    }
+  }, []);
+
+  // Data export function
+  const handleExportData = useCallback(() => {
+    const dataToExport = {
+      wishlistItems: wishlist,
+      savedAmount,
+      savingsHistory,
+      customCountdowns,
+      enableTransitionAlarm,
+      enableBlockStartAlarm,
+      alarmVolume,
+      transitionAlarmMinutes,
+      alarmType,
+      customAlarmFile,
+      selectedScheduleType,
+      bootcampTimeBlocks,
+      growthTimeBlocks,
+      restTimeBlocks,
+      weeklyGoals,
+      individualGoals,
+      gomycodeModules,
+      books,
+      projectTasks,
+      habits,
+      reminders,
+      customScheduleTypes,
+      availableCurrencies,
+      selectedCurrency,
+      ngnToUsdRate,
+      exportDate: new Date().toISOString(),
+      version: '1.0.0'
+    };
+
+    const dataStr = JSON.stringify(dataToExport, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `pwst-backup-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [
+    wishlist, savedAmount, savingsHistory, customCountdowns, enableTransitionAlarm,
+    enableBlockStartAlarm, alarmVolume, transitionAlarmMinutes, alarmType, customAlarmFile,
+    selectedScheduleType, bootcampTimeBlocks, growthTimeBlocks, restTimeBlocks,
+    weeklyGoals, individualGoals, gomycodeModules, books, projectTasks, habits,
+    reminders, customScheduleTypes, availableCurrencies, selectedCurrency, ngnToUsdRate
+  ]);
+
+  // Data import function
+  const handleImportData = useCallback((importedData: any) => {
+    try {
+      if (importedData.wishlistItems) setWishlist(importedData.wishlistItems);
+      if (importedData.savedAmount !== undefined) setSavedAmount(importedData.savedAmount);
+      if (importedData.savingsHistory) setSavingsHistory(importedData.savingsHistory);
+      if (importedData.customCountdowns) setCustomCountdowns(importedData.customCountdowns);
+      if (importedData.enableTransitionAlarm !== undefined) setEnableTransitionAlarm(importedData.enableTransitionAlarm);
+      if (importedData.enableBlockStartAlarm !== undefined) setEnableBlockStartAlarm(importedData.enableBlockStartAlarm);
+      if (importedData.alarmVolume !== undefined) setAlarmVolume(importedData.alarmVolume);
+      if (importedData.transitionAlarmMinutes !== undefined) setTransitionAlarmMinutes(importedData.transitionAlarmMinutes);
+      if (importedData.alarmType) setAlarmType(importedData.alarmType);
+      if (importedData.customAlarmFile) setCustomAlarmFile(importedData.customAlarmFile);
+      if (importedData.selectedScheduleType) setSelectedScheduleType(importedData.selectedScheduleType);
+      if (importedData.bootcampTimeBlocks) setBootcampTimeBlocks(importedData.bootcampTimeBlocks);
+      if (importedData.growthTimeBlocks) setGrowthTimeBlocks(importedData.growthTimeBlocks);
+      if (importedData.restTimeBlocks) setRestTimeBlocks(importedData.restTimeBlocks);
+      if (importedData.weeklyGoals) setWeeklyGoals(importedData.weeklyGoals);
+      if (importedData.individualGoals) setIndividualGoals(importedData.individualGoals);
+      if (importedData.gomycodeModules) setGomycodeModules(importedData.gomycodeModules);
+      if (importedData.books) setBooks(importedData.books);
+      if (importedData.projectTasks) setProjectTasks(importedData.projectTasks);
+      if (importedData.habits) setHabits(importedData.habits);
+      if (importedData.reminders) setReminders(importedData.reminders);
+      if (importedData.customScheduleTypes) setCustomScheduleTypes(importedData.customScheduleTypes);
+      if (importedData.availableCurrencies) setAvailableCurrencies(importedData.availableCurrencies);
+      if (importedData.selectedCurrency) setSelectedCurrency(importedData.selectedCurrency);
+      if (importedData.ngnToUsdRate !== undefined) setNgnToUsdRate(importedData.ngnToUsdRate);
+      
+      alert('Data imported successfully!');
+    } catch (error) {
+      console.error('Error importing data:', error);
+      alert('Error importing data. Please check the file format.');
+    }
+  }, []);
+
+  // Custom schedule management functions
+  const handleCreateCustomSchedule = useCallback((
+    scheduleId: string,
+    name: string,
+    description: string,
+    days: string[],
+    timeBlocks: TimeBlock[]
+  ) => {
+    setCustomScheduleTypes(prev => ({
+      ...prev,
+      [scheduleId]: { name, description, days, timeBlocks }
+    }));
+  }, []);
+
+  const handleDeleteCustomSchedule = useCallback((scheduleId: string) => {
+    setCustomScheduleTypes(prev => {
+      const updated = { ...prev };
+      delete updated[scheduleId];
+      return updated;
+    });
+  }, []);
+
+  // Currency management functions
+  const handleAddCurrency = useCallback((
+    currencyCode: string,
+    symbol: string,
+    rate: number,
+    name: string
+  ) => {
+    setAvailableCurrencies(prev => ({
+      ...prev,
+      [currencyCode]: { symbol, rate, name }
+    }));
+  }, []);
+
+  const handleUpdateCurrencyRate = useCallback((currencyCode: string, newRate: number) => {
+    setAvailableCurrencies(prev => ({
+      ...prev,
+      [currencyCode]: { ...prev[currencyCode], rate: newRate }
+    }));
+  }, []);
+
+  const handleDeleteCurrency = useCallback((currencyCode: string) => {
+    if (currencyCode === 'NGN') return; // Don't allow deleting base currency
+    
+    setAvailableCurrencies(prev => {
+      const updated = { ...prev };
+      delete updated[currencyCode];
+      return updated;
+    });
+    
+    // Switch to NGN if deleted currency was selected
+    if (selectedCurrency === currencyCode) {
+      setSelectedCurrency('NGN');
+    }
+  }, [selectedCurrency]);
+
   useEffect(() => {
     localStorage.setItem('savedAmount', JSON.stringify(savedAmount));
     localStorage.setItem('savingsHistory', JSON.stringify(savingsHistory));
@@ -462,6 +763,12 @@ const App: React.FC = () => {
   useEffect(() => { localStorage.setItem('enableBlockStartAlarm', JSON.stringify(enableBlockStartAlarm)); }, [enableBlockStartAlarm]);
   useEffect(() => { localStorage.setItem('alarmVolume', JSON.stringify(alarmVolume)); }, [alarmVolume]);
   useEffect(() => { localStorage.setItem('transitionAlarmMinutes', transitionAlarmMinutes.toString()); }, [transitionAlarmMinutes]);
+  useEffect(() => { localStorage.setItem('alarmType', alarmType); }, [alarmType]);
+  useEffect(() => { localStorage.setItem('customAlarmFile', customAlarmFile || ''); }, [customAlarmFile]);
+  useEffect(() => { localStorage.setItem('mainCountdownTargetDate', mainCountdownTargetDate); }, [mainCountdownTargetDate]);
+  useEffect(() => { localStorage.setItem('customScheduleTypes', JSON.stringify(customScheduleTypes)); }, [customScheduleTypes]);
+  useEffect(() => { localStorage.setItem('availableCurrencies', JSON.stringify(availableCurrencies)); }, [availableCurrencies]);
+  useEffect(() => { localStorage.setItem('selectedCurrency', selectedCurrency); }, [selectedCurrency]);
 
   useEffect(() => {
     localStorage.setItem('wishlistItems', JSON.stringify(wishlist));
@@ -1131,7 +1438,38 @@ const App: React.FC = () => {
           const startAlarmId = `${block.id}-start-${now.getDate()}`;
           if (enableBlockStartAlarm && currentTimeMs >= blockStartMs && currentTimeMs < blockStartMs + 2000 && !firedAlarmsRef.current.has(startAlarmId)) {
             playSound('blockStart');
-            if (notificationPermission === 'granted') new Notification(`Block Started: ${block.title}`);
+            
+            // Enhanced mobile notification support
+            if (notificationPermission === 'granted') {
+              if ('serviceWorker' in navigator && 'PushManager' in window) {
+                // Use service worker for better mobile support
+                navigator.serviceWorker.ready.then(registration => {
+                  registration.showNotification(`🚀 Block Started: ${block.title}`, {
+                    body: `Time to focus on: ${block.description || block.title}`,
+                    icon: '/favicon.ico',
+                    badge: '/favicon.ico',
+                    vibrate: [200, 100, 200, 100, 200],
+                    requireInteraction: true,
+                    silent: false,
+                    actions: [
+                      { action: 'dismiss', title: 'Got it!' },
+                      { action: 'snooze', title: 'Remind in 5min' }
+                    ],
+                    data: {
+                      type: 'blockStart',
+                      blockId: block.id,
+                      timestamp: Date.now()
+                    }
+                  });
+                }).catch(() => {
+                  // Fallback to regular notification
+                  new Notification(`Block Started: ${block.title}`);
+                });
+              } else {
+                new Notification(`Block Started: ${block.title}`);
+              }
+            }
+            
             setCurrentBlockDetails(block);
             setShowCurrentBlockModal(true);
             firedAlarmsRef.current.add(startAlarmId);
@@ -1141,7 +1479,35 @@ const App: React.FC = () => {
           const transitionPointMs = blockEndMs - (transitionAlarmMinutes * 60 * 1000);
           if (enableTransitionAlarm && currentTimeMs >= transitionPointMs && currentTimeMs < transitionPointMs + 2000 && !firedAlarmsRef.current.has(transitionAlarmId)) {
             playSound('transition');
-            if (notificationPermission === 'granted') new Notification(`${block.title} ends in ${transitionAlarmMinutes} minutes!`);
+            
+            // Enhanced mobile notification support for transition
+            if (notificationPermission === 'granted') {
+              if ('serviceWorker' in navigator && 'PushManager' in window) {
+                navigator.serviceWorker.ready.then(registration => {
+                  registration.showNotification(`⏰ Transition Alert: ${block.title}`, {
+                    body: `This block ends in ${transitionAlarmMinutes} minutes. Prepare for the next activity!`,
+                    icon: '/favicon.ico',
+                    badge: '/favicon.ico',
+                    vibrate: [100, 50, 100, 50, 100],
+                    requireInteraction: false,
+                    silent: false,
+                    actions: [
+                      { action: 'dismiss', title: 'Acknowledged' }
+                    ],
+                    data: {
+                      type: 'transition',
+                      blockId: block.id,
+                      timestamp: Date.now()
+                    }
+                  });
+                }).catch(() => {
+                  new Notification(`${block.title} ends in ${transitionAlarmMinutes} minutes!`);
+                });
+              } else {
+                new Notification(`${block.title} ends in ${transitionAlarmMinutes} minutes!`);
+              }
+            }
+            
             firedAlarmsRef.current.add(transitionAlarmId);
           }
         });
@@ -1159,9 +1525,15 @@ const App: React.FC = () => {
 
 
   const handlePageChange = (page: Page, subTab?: TrackingSubTab) => {
-    setCurrentPage(page);
-    if (page === 'tracking' && subTab) {
-      setTrackingSubTab(subTab);
+    // Handle direct tracking pages for mobile navigation
+    if (['gomycode', 'books', 'projects', 'habits'].includes(page)) {
+      setCurrentPage(page);
+      setTrackingSubTab(page as TrackingSubTab);
+    } else {
+      setCurrentPage(page);
+      if (page === 'tracking' && subTab) {
+        setTrackingSubTab(subTab);
+      }
     }
   };
 
@@ -1192,8 +1564,14 @@ const App: React.FC = () => {
         onPageChange={handlePageChange}
       />
 
+      {/* Mobile Navigation */}
+      <MobileNavigation
+        currentPage={currentPage}
+        setCurrentPage={handlePageChange}
+      />
+
       {/* Main Content Area - Conditionally render based on currentPage */}
-      {currentPage === 'dashboard' && (
+      {(currentPage === 'home' || currentPage === 'dashboard') && (
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
           <RealTimeClock />
           <Dashboard
@@ -1356,6 +1734,48 @@ const App: React.FC = () => {
         </div>
       )}
 
+      {/* Individual Tracking Pages for Mobile */}
+      {currentPage === 'gomycode' && (
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">
+            🎓 GOMYCODE Progress
+          </h2>
+          <GOMYCODETracker modules={gomycodeModules} onToggleModule={handleToggleGomycodeModule} />
+        </div>
+      )}
+
+      {currentPage === 'books' && (
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">
+            📚 Book Tracker
+          </h2>
+          <BookTracker books={books} onAddBook={handleAddBook} onUpdateBook={handleUpdateBook} onDeleteBook={handleDeleteBook} />
+        </div>
+      )}
+
+      {currentPage === 'projects' && (
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">
+            💼 Project Tracker
+          </h2>
+          <ProjectTracker tasks={projectTasks} onAddTask={handleAddProjectTask} onUpdateTask={handleUpdateProjectTask} onDeleteTask={handleDeleteProjectTask} />
+          <div className="text-center mt-6">
+            <button onClick={handleClearAllProjectTasks} className="px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors duration-300">
+              Clear All Projects
+            </button>
+          </div>
+        </div>
+      )}
+
+      {currentPage === 'habits' && (
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">
+            ✅ Habit Tracker
+          </h2>
+          <HabitTracker habits={habits} onAddHabit={handleAddHabit} onToggleHabitDay={handleToggleHabitDay} onDeleteHabit={handleDeleteHabit} />
+        </div>
+      )}
+
       {currentPage === 'reminders' && (
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
           <div className="flex items-center justify-between mb-8">
@@ -1391,21 +1811,39 @@ const App: React.FC = () => {
           enableBlockStartAlarm={enableBlockStartAlarm}
           alarmVolume={alarmVolume}
           transitionAlarmMinutes={transitionAlarmMinutes}
-          setEnableTransitionAlarm={setEnableTransitionAlarm}
-          setEnableBlockStartAlarm={setEnableBlockStartAlarm}
-          setAlarmVolume={setAlarmVolume}
-          setTransitionAlarmMinutes={setTransitionAlarmMinutes}
-          ngnToUsdRate={ngnToUsdRate}
-          setNgnToUsdRate={setNgnToUsdRate}
-          playSound={playSound}
-          notificationPermission={notificationPermission}
-          requestNotificationPermission={requestNotificationPermission}
-          bootcampTimeBlocks={bootcampTimeBlocks}
-          growthTimeBlocks={growthTimeBlocks}
-          restTimeBlocks={restTimeBlocks}
-          onAddTimeBlock={handleAddTimeBlock}
-          onUpdateTimeBlock={handleUpdateTimeBlock}
-          onDeleteTimeBlock={handleDeleteTimeBlock}
+          selectedScheduleType={selectedScheduleType}
+          customScheduleTypes={customScheduleTypes}
+          availableCurrencies={availableCurrencies}
+          selectedCurrency={selectedCurrency}
+          onToggleTransitionAlarm={() => setEnableTransitionAlarm(!enableTransitionAlarm)}
+          onToggleBlockStartAlarm={() => setEnableBlockStartAlarm(!enableBlockStartAlarm)}
+          onVolumeChange={setAlarmVolume}
+          onTransitionAlarmMinutesChange={setTransitionAlarmMinutes}
+          onScheduleTypeChange={setSelectedScheduleType}
+          onCreateCustomSchedule={handleCreateCustomSchedule}
+          onDeleteCustomSchedule={handleDeleteCustomSchedule}
+          onAddCurrency={handleAddCurrency}
+          onDeleteCurrency={handleDeleteCurrency}
+          onUpdateCurrencyRate={handleUpdateCurrencyRate}
+          onCurrencyChange={setSelectedCurrency}
+          onDataClear={handleClearData}
+          onExportData={handleExportData}
+          onImportData={handleImportData}
+          onTestAlarm={() => playSound('hardStop')}
+          alarmType={alarmType}
+          customAlarmFile={customAlarmFile}
+          onAlarmTypeChange={setAlarmType}
+          onCustomAlarmFileChange={setCustomAlarmFile}
+          onTestMobileNotification={() => {
+            if (notificationPermission === 'granted') {
+              new Notification('Test Notification', {
+                body: 'This is a test notification from PWST!',
+                icon: '/favicon.ico'
+              });
+            } else {
+              requestNotificationPermission();
+            }
+          }}
         />
       )}
 
@@ -1495,7 +1933,7 @@ const App: React.FC = () => {
       {showBackToTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-8 right-8 bg-teal-500 text-white p-4 rounded-full shadow-lg hover:bg-teal-600 transition-colors duration-300 z-40 animate-bounce"
+          className="fixed bottom-8 left-8 bg-teal-500 text-white p-4 rounded-full shadow-lg hover:bg-teal-600 transition-colors duration-300 z-40 animate-bounce"
           aria-label="Back to top"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'reminders' | 'settings';
+type Page = 'home' | 'wishlist' | 'scheduler' | 'tracking' | 'gomycode' | 'books' | 'projects' | 'habits' | 'reminders' | 'settings';
 type TrackingSubTab = 'gomycode' | 'books' | 'projects' | 'habits';
 
 interface NavItem {
@@ -12,13 +12,13 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { key: 'dashboard', label: 'Dashboard', page: 'dashboard' },
+  { key: 'home', label: 'Home', page: 'home' },
+  { key: 'wishlist', label: 'Wishlist', page: 'wishlist' },
   { key: 'scheduler', label: 'Scheduler', page: 'scheduler' },
   { key: 'gomycode', label: 'GOMYCODE', page: 'tracking', subTab: 'gomycode', isTracking: true },
   { key: 'books', label: 'Books', page: 'tracking', subTab: 'books', isTracking: true },
   { key: 'projects', label: 'Projects', page: 'tracking', subTab: 'projects', isTracking: true },
   { key: 'habits', label: 'Habits', page: 'tracking', subTab: 'habits', isTracking: true },
-  { key: 'wishlist', label: 'Wishlist', page: 'wishlist' },
   { key: 'reminders', label: '⏰ Reminders', page: 'reminders' },
   { key: 'settings', label: 'Settings', page: 'settings' },
 ];
@@ -58,11 +58,11 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, currentTrackingSubTab, onP
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-gray-800 border-b border-gray-700">
+    <nav className="hidden md:block sticky top-0 z-50 bg-gray-800 border-b border-gray-700">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo/Brand */}
-          <div className="flex-shrink-0 flex items-center gap-2 cursor-pointer" onClick={() => handleNavClick('dashboard')}>
+          <div className="flex-shrink-0 flex items-center gap-2 cursor-pointer" onClick={() => handleNavClick('home')}>
             <svg className="h-8 w-8 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
