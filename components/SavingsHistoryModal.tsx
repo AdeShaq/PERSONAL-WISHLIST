@@ -49,9 +49,10 @@ interface SavingsHistoryModalProps {
   history: SavingsRecord[];
   onClose: () => void;
   onDelete: (id: number) => void;
+  ngnToUsdRate: number;
 }
 
-const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onClose, onDelete }) => {
+const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onClose, onDelete, ngnToUsdRate }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -59,8 +60,7 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [recordToDeleteId, setRecordToDeleteId] = useState<number | null>(null);
 
-  // Define the exchange rate
-  const NGN_TO_USD_RATE = 1500;
+
 
   useEffect(() => {
     // GSAP animations for modal entry
@@ -168,8 +168,8 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
                       {/* Display alternate currency */}
                       <span className="block text-gray-400 text-xs">
                         {record.originalCurrency === 'NGN'
-                          ? formatAmountWithSymbol(record.originalAmount / NGN_TO_USD_RATE, 'USD')
-                          : formatAmountWithSymbol(record.originalAmount * NGN_TO_USD_RATE, 'NGN')
+                          ? formatAmountWithSymbol(record.originalAmount / (record.exchangeRateUsed || ngnToUsdRate), 'USD')
+                          : formatAmountWithSymbol(record.originalAmount * (record.exchangeRateUsed || ngnToUsdRate), 'NGN')
                         }
                       </span>
                       <span className="block text-gray-400 text-xs">{formatDate(record.date)}</span>

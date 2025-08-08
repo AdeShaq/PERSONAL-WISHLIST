@@ -1,7 +1,8 @@
 // src/components/Settings.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import * as Tone from 'tone';
+import { exportDataAsFile, importDataFromFile, restoreFromAutoBackup } from '../utils/dataBackup';
 import { TimeBlock, Category } from '../types';
 import ScheduleEditor from './ScheduleEditor';
 
@@ -49,14 +50,17 @@ interface SettingsProps {
   setAlarmVolume: (volume: number) => void;
   transitionAlarmMinutes: number;
   setTransitionAlarmMinutes: (minutes: number) => void;
+  ngnToUsdRate: number;
+  setNgnToUsdRate: (rate: number) => void;
   playSound: (soundType: 'blockStart' | 'transition') => void;
   notificationPermission: NotificationPermission;
   requestNotificationPermission: () => void;
   bootcampTimeBlocks: TimeBlock[];
-  focusTimeBlocks: TimeBlock[];
-  onAddTimeBlock: (block: Omit<TimeBlock, 'id' | 'isCompleted'>, scheduleType: 'bootcamp' | 'focus') => void;
-  onUpdateTimeBlock: (updatedBlock: TimeBlock, scheduleType: 'bootcamp' | 'focus') => void;
-  onDeleteTimeBlock: (id: string, scheduleType: 'bootcamp' | 'focus') => void;
+  growthTimeBlocks: TimeBlock[];
+  restTimeBlocks: TimeBlock[];
+  onAddTimeBlock: (block: Omit<TimeBlock, 'id' | 'isCompleted'>, scheduleType: 'bootcamp' | 'growth' | 'rest') => void;
+  onUpdateTimeBlock: (updatedBlock: TimeBlock, scheduleType: 'bootcamp' | 'growth' | 'rest') => void;
+  onDeleteTimeBlock: (id: string, scheduleType: 'bootcamp' | 'growth' | 'rest') => void;
 }
 
 const Settings: React.FC<SettingsProps> = (props) => {
@@ -65,14 +69,16 @@ const Settings: React.FC<SettingsProps> = (props) => {
     enableBlockStartAlarm, setEnableBlockStartAlarm,
     alarmVolume, setAlarmVolume,
     transitionAlarmMinutes, setTransitionAlarmMinutes,
+    ngnToUsdRate, setNgnToUsdRate,
     playSound, notificationPermission, requestNotificationPermission,
-    bootcampTimeBlocks, focusTimeBlocks,
+    bootcampTimeBlocks, growthTimeBlocks, restTimeBlocks,
     onAddTimeBlock, onUpdateTimeBlock, onDeleteTimeBlock
   } = props;
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBlock, setEditingBlock] = useState<TimeBlock | null>(null);
-  const [currentScheduleType, setCurrentScheduleType] = useState<'bootcamp' | 'focus'>('bootcamp');
+  const [currentScheduleType, setCurrentScheduleType] = useState<'bootcamp' | 'growth' | 'rest'>('bootcamp');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form state
   const [title, setTitle] = useState('');
@@ -91,7 +97,7 @@ const Settings: React.FC<SettingsProps> = (props) => {
     setTimeout(() => playSound('transition'), 1500);
   };
 
-  const handleOpenForm = (block: TimeBlock | null, scheduleType: 'bootcamp' | 'focus') => {
+  const handleOpenForm = (block: TimeBlock | null, scheduleType: 'bootcamp' | 'growth' | 'rest') => {
     setCurrentScheduleType(scheduleType);
     if (block) {
       setEditingBlock(block);
@@ -121,12 +127,110 @@ const Settings: React.FC<SettingsProps> = (props) => {
     setIsFormOpen(false);
   };
 
+  // Backup system handlers
+  const handleImportData = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      await importDataFromFile(file);
+    } catch (error) {
+      console.error('Import failed:', error);
+    }
+    
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRestoreAutoBackup = async () => {
+    if (confirm('This will restore your data from the latest auto-backup. Continue?')) {
+      try {
+        await restoreFromAutoBackup();
+      } catch (error) {
+        console.error('Auto-backup restore failed:', error);
+        alert('No auto-backups found or restore failed.');
+      }
+    }
+  };
+
   return (
     <>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">Settings</h2>
 
         <div className="max-w-2xl mx-auto space-y-8">
+          {/* Currency Exchange Rate */}
+          <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6 space-y-6">
+            <h3 className="text-xl font-bold text-green-300 flex items-center">
+              <span className="text-2xl mr-3">💱</span>
+              Currency Exchange Rate
+            </h3>
+            
+            <div className="bg-gray-700 rounded-xl p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="font-medium text-white">NGN to USD Rate</p>
+                  <p className="text-sm text-gray-400">Current rate: ₦{ngnToUsdRate.toLocaleString()} = $1</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-green-400">₦{ngnToUsdRate.toLocaleString()}</p>
+                  <p className="text-sm text-gray-400">per $1 USD</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center space-x-3">
+                <input
+                  type="number"
+                  value={ngnToUsdRate}
+                  onChange={(e) => setNgnToUsdRate(Number(e.target.value))}
+                  min="1"
+                  max="10000"
+                  step="1"
+                  className="flex-1 p-3 rounded-lg bg-gray-600 border border-gray-500 text-white focus:border-green-400 focus:outline-none"
+                  placeholder="Enter new rate"
+                />
+                <button
+                  onClick={() => {
+                    // Quick rate presets
+                    const currentRate = ngnToUsdRate;
+                    const newRate = prompt(`Current rate: ₦${currentRate}\nEnter new NGN to USD rate:`, currentRate.toString());
+                    if (newRate && !isNaN(Number(newRate)) && Number(newRate) > 0) {
+                      setNgnToUsdRate(Number(newRate));
+                    }
+                  }}
+                  className="px-4 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition-colors duration-300"
+                >
+                  Update
+                </button>
+              </div>
+              
+              <div className="mt-4 flex flex-wrap gap-2">
+                <p className="text-sm text-gray-400 mb-2 w-full">Quick presets:</p>
+                {[1400, 1500, 1600, 1700, 1800].map(rate => (
+                  <button
+                    key={rate}
+                    onClick={() => setNgnToUsdRate(rate)}
+                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors duration-200 ${
+                      ngnToUsdRate === rate 
+                        ? 'bg-green-600 text-white' 
+                        : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                    }`}
+                  >
+                    ₦{rate}
+                  </button>
+                ))}
+              </div>
+              
+              <div className="mt-4 p-3 bg-blue-900/30 rounded-lg border border-blue-700/50">
+                <p className="text-sm text-blue-300">
+                  <span className="font-semibold">💡 Tip:</span> This rate affects all currency conversions in your wishlist and savings calculations. Update it regularly for accurate tracking!
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Real-Time Alarms & Notifications */}
           <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6 space-y-6">
             <h3 className="text-xl font-bold text-indigo-300">Real-Time Alarms & Notifications</h3>
@@ -175,14 +279,96 @@ const Settings: React.FC<SettingsProps> = (props) => {
             </Accordion>
             
             <Accordion title="Growth Day" subtitle="Thursday, Friday, Saturday">
-              <ScheduleEditor timeBlocks={focusTimeBlocks} onDelete={(id) => onDeleteTimeBlock(id, 'focus')} onOpenForm={(block) => handleOpenForm(block, 'focus')} />
+              <ScheduleEditor timeBlocks={growthTimeBlocks} onDelete={(id) => onDeleteTimeBlock(id, 'growth')} onOpenForm={(block) => handleOpenForm(block, 'growth')} />
             </Accordion>
 
             <Accordion title="Review & Rest Day" subtitle="Sunday">
-              <div className="text-center p-4">
-                <p className="text-gray-300">This day is for rest and planning. No schedule to edit.</p>
-              </div>
+              <ScheduleEditor timeBlocks={restTimeBlocks} onDelete={(id) => onDeleteTimeBlock(id, 'rest')} onOpenForm={(block) => handleOpenForm(block, 'rest')} />
             </Accordion>
+          </div>
+        </div>
+
+        {/* Data Backup & Sync Section */}
+        <div className="bg-gray-800 rounded-2xl p-6 shadow-2xl">
+          <h3 className="text-2xl font-bold text-white mb-6 flex items-center">
+            <span className="text-3xl mr-3">💾</span>
+            Data Backup & Sync
+          </h3>
+          
+          <div className="space-y-6">
+            {/* Export Data */}
+            <div className="bg-gray-700 rounded-xl p-4">
+              <h4 className="text-lg font-semibold text-white mb-2 flex items-center">
+                <span className="text-xl mr-2">📤</span>
+                Export Data
+              </h4>
+              <p className="text-gray-300 mb-4">Download all your data as a backup file</p>
+              <button
+                onClick={exportDataAsFile}
+                className="px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors duration-300 flex items-center space-x-2"
+              >
+                <span>📁</span>
+                <span>Download Backup</span>
+              </button>
+            </div>
+
+            {/* Import Data */}
+            <div className="bg-gray-700 rounded-xl p-4">
+              <h4 className="text-lg font-semibold text-white mb-2 flex items-center">
+                <span className="text-xl mr-2">📥</span>
+                Import Data
+              </h4>
+              <p className="text-gray-300 mb-4">Restore data from a backup file</p>
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleImportData}
+                className="hidden"
+                ref={fileInputRef}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="px-6 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition-colors duration-300 flex items-center space-x-2"
+              >
+                <span>📂</span>
+                <span>Upload Backup</span>
+              </button>
+            </div>
+
+            {/* Auto-Backup Status */}
+            <div className="bg-gray-700 rounded-xl p-4">
+              <h4 className="text-lg font-semibold text-white mb-2 flex items-center">
+                <span className="text-xl mr-2">🔄</span>
+                Auto-Backup
+              </h4>
+              <p className="text-gray-300 mb-4">Automatic backups are created every 30 minutes and when you leave the app</p>
+              <div className="flex space-x-3">
+                <button
+                  onClick={handleRestoreAutoBackup}
+                  className="px-6 py-3 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transition-colors duration-300 flex items-center space-x-2"
+                >
+                  <span>⏮️</span>
+                  <span>Restore Latest</span>
+                </button>
+                <div className="flex items-center space-x-2 text-green-400">
+                  <span className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></span>
+                  <span className="text-sm">Auto-backup active</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Offline Status */}
+            <div className="bg-gray-700 rounded-xl p-4">
+              <h4 className="text-lg font-semibold text-white mb-2 flex items-center">
+                <span className="text-xl mr-2">🌐</span>
+                Offline Mode
+              </h4>
+              <p className="text-gray-300 mb-4">App works fully offline with service worker caching</p>
+              <div className="flex items-center space-x-2">
+                <span className="w-3 h-3 bg-green-400 rounded-full"></span>
+                <span className="text-green-400 text-sm">Offline functionality enabled</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

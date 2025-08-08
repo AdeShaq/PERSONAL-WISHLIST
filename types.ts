@@ -32,6 +32,7 @@ export interface SavingsRecord {
   originalAmount: number;
   originalCurrency: 'NGN' | 'USD';
   amount: number; // The NGN-equivalent amount
+  exchangeRateUsed?: number; // Optional for backward compatibility
 }
 
 

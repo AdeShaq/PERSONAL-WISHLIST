@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'settings';
+type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'reminders' | 'settings';
 type TrackingSubTab = 'gomycode' | 'books' | 'projects' | 'habits';
 
 interface NavItem {
@@ -19,6 +19,7 @@ const navItems: NavItem[] = [
   { key: 'projects', label: 'Projects', page: 'tracking', subTab: 'projects', isTracking: true },
   { key: 'habits', label: 'Habits', page: 'tracking', subTab: 'habits', isTracking: true },
   { key: 'wishlist', label: 'Wishlist', page: 'wishlist' },
+  { key: 'reminders', label: '⏰ Reminders', page: 'reminders' },
   { key: 'settings', label: 'Settings', page: 'settings' },
 ];
 

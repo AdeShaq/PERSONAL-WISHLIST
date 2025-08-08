@@ -7,6 +7,7 @@ interface SavingsTrackerProps {
   totalCostNgn: number;
   totalCostUsd: number;
   savedAmount: number;
+  ngnToUsdRate: number;
   onSave: (amountNgn: number, originalCurrency: 'NGN' | 'USD', originalAmount: number) => void;
   onRemove: (amountNgn: number, originalCurrency: 'NGN' | 'USD', originalAmount: number) => void;
   onShowHistory: () => void;
@@ -21,6 +22,7 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
   totalCostNgn = 0,
   totalCostUsd = 0,
   savedAmount = 0,
+  ngnToUsdRate = 1500,
   onSave,
   onRemove,
   onShowHistory,
@@ -43,7 +45,7 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
   const remainingAmountRef = useRef<HTMLSpanElement>(null);
   const animatedValues = useRef({ saved: savedAmount, remaining: remainingNgn });
 
-  const NGN_TO_USD_RATE = 1500;
+
 
   const formatCurrency = (amount: number, currency: 'NGN' | 'USD') => {
     const validAmount = isNaN(amount) ? 0 : amount; // Extra safety for formatting
@@ -74,7 +76,7 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
   }, [savedAmount, remainingNgn]);
 
   const convertToNgn = (amount: number, currency: 'NGN' | 'USD') => {
-    return currency === 'USD' ? amount * NGN_TO_USD_RATE : amount;
+    return currency === 'USD' ? amount * ngnToUsdRate : amount;
   };
 
   const handleAddSubmit = (e: React.FormEvent) => {
@@ -112,14 +114,14 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
           <p className="text-2xl font-bold text-green-300">
             <span className="text-lg">₦</span><span ref={savedAmountRef}>{formatCurrency(savedAmount, 'NGN')}</span>
           </p>
-            <p className="text-sm text-green-400/70">${formatCurrency(savedAmount / NGN_TO_USD_RATE, 'USD')}</p>
+            <p className="text-sm text-green-400/70">${formatCurrency(savedAmount / ngnToUsdRate, 'USD')}</p>
         </div>
         <div className="bg-yellow-500/10 p-4 rounded-lg">
           <h3 className="text-sm font-semibold text-yellow-300 uppercase tracking-wider">Remaining</h3>
           <p className="text-2xl font-bold text-yellow-300">
             <span className="text-lg">₦</span><span ref={remainingAmountRef}>{formatCurrency(remainingNgn, 'NGN')}</span>
           </p>
-            <p className="text-sm text-yellow-400/70">${formatCurrency(remainingNgn / NGN_TO_USD_RATE, 'USD')}</p>
+            <p className="text-sm text-yellow-400/70">${formatCurrency(remainingNgn / ngnToUsdRate, 'USD')}</p>
         </div>
       </div>
       

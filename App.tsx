@@ -26,6 +26,9 @@ import CurrentBlockModal from './components/CurrentBlockModal';
 import Navbar from './components/Navbar';
 import CalculatorModal from './components/CalculatorModal';
 import OnboardingModal from './components/OnboardingModal';
+import ReminderModal, { Reminder } from './components/ReminderModal';
+import ReminderList from './components/ReminderList';
+import { initializeBackupSystem } from './utils/dataBackup';
 import { gsap } from 'gsap';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import * as Tone from 'tone';
@@ -33,7 +36,7 @@ import * as Tone from 'tone';
 gsap.registerPlugin(ScrollToPlugin);
 
 // Define Page and SubTab types
-type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'settings';
+type Page = 'dashboard' | 'wishlist' | 'scheduler' | 'tracking' | 'reminders' | 'settings';
 type TrackingSubTab = 'gomycode' | 'books' | 'projects' | 'habits';
 
 // Initial empty data for new features, will be populated by user or localStorage
@@ -108,6 +111,12 @@ const App: React.FC = () => {
   const [enableBlockStartAlarm, setEnableBlockStartAlarm] = useState<boolean>(() => { const d = localStorage.getItem('enableBlockStartAlarm'); return d ? JSON.parse(d) : true; });
   const [alarmVolume, setAlarmVolume] = useState<number>(() => { const d = localStorage.getItem('alarmVolume'); return d ? JSON.parse(d) : 0; }); // Stored as dB from -60 to 0
   const [transitionAlarmMinutes, setTransitionAlarmMinutes] = useState<number>(() => { const d = localStorage.getItem('transitionAlarmMinutes'); return d ? parseInt(d, 10) : 5; });
+
+  // Currency Rate State
+  const [ngnToUsdRate, setNgnToUsdRate] = useState<number>(() => {
+    const savedRate = localStorage.getItem('ngnToUsdRate');
+    return savedRate ? JSON.parse(savedRate) : 1500; // Default to 1500 if not set
+  });
 
 
   // NEW FEATURE STATES: Initialize from localStorage or empty arrays
@@ -314,6 +323,19 @@ const App: React.FC = () => {
   // State for visual alarm indicator
   const [showVisualAlarm, setShowVisualAlarm] = useState(false);
 
+  // Reminder System States
+  const [reminders, setReminders] = useState<Reminder[]>(() => {
+    try {
+      const savedReminders = localStorage.getItem('reminders');
+      return savedReminders ? JSON.parse(savedReminders) : [];
+    } catch (error) {
+      console.error("Error parsing reminders from localStorage", error);
+      return [];
+    }
+  });
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
+  const [reminderToEdit, setReminderToEdit] = useState<Reminder | null>(null);
+
 
   // Keep track of fired alarms to prevent repeated firing within the same block
   const firedAlarmsRef = useRef<Set<string>>(new Set());
@@ -499,6 +521,129 @@ const App: React.FC = () => {
     localStorage.setItem('calculatorHistory', JSON.stringify(calculatorHistory));
   }, [calculatorHistory]);
 
+  useEffect(() => {
+    localStorage.setItem('reminders', JSON.stringify(reminders));
+  }, [reminders]);
+
+  useEffect(() => {
+    localStorage.setItem('ngnToUsdRate', JSON.stringify(ngnToUsdRate));
+  }, [ngnToUsdRate]);
+
+  // Reminder Checking System
+  useEffect(() => {
+    const checkReminders = () => {
+      const now = new Date();
+      const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+      const currentDate = now.toISOString().split('T')[0];
+      const currentDay = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][now.getDay()];
+
+      reminders.forEach(reminder => {
+        if (!reminder.isActive) return;
+
+        let shouldTrigger = false;
+
+        if (reminder.isRecurring) {
+          // Check recurring reminders
+          if (reminder.recurringDays.includes(currentDay) && reminder.time === currentTime) {
+            shouldTrigger = true;
+          }
+        } else {
+          // Check one-time reminders
+          if (reminder.date === currentDate && reminder.time === currentTime) {
+            shouldTrigger = true;
+          }
+        }
+
+        if (shouldTrigger) {
+          // Check if we already triggered this reminder in the last minute
+          const lastTriggered = reminder.lastTriggered;
+          const oneMinuteAgo = new Date(now.getTime() - 60000).toISOString();
+          
+          if (!lastTriggered || lastTriggered < oneMinuteAgo) {
+            triggerReminderAlarm(reminder);
+            
+            // Update last triggered time
+            setReminders(prev => 
+              prev.map(r => 
+                r.id === reminder.id 
+                  ? { ...r, lastTriggered: now.toISOString() }
+                  : r
+              )
+            );
+          }
+        }
+      });
+    };
+
+    // Check reminders every 30 seconds
+    const reminderInterval = setInterval(checkReminders, 30000);
+    
+    // Also check immediately
+    checkReminders();
+
+    return () => clearInterval(reminderInterval);
+  }, [reminders]);
+
+  // Trigger Reminder Alarm Function
+  const triggerReminderAlarm = useCallback((reminder: Reminder) => {
+    console.log('🚨 REMINDER ALARM TRIGGERED:', reminder.title);
+    
+    // Play the disturbing alarm sound
+    playSound('hardStop');
+    
+    // Show browser notification if permission granted
+    if (notificationPermission === 'granted') {
+      new Notification(`⏰ Reminder: ${reminder.title}`, {
+        body: reminder.description || 'Time for your scheduled reminder!',
+        icon: '/favicon.ico',
+        requireInteraction: true,
+        vibrate: [200, 100, 200, 100, 200]
+      });
+    }
+    
+    // Show alert as backup
+    setTimeout(() => {
+      alert(`🚨 REMINDER ALARM! 🚨\n\n${reminder.title}\n\n${reminder.description || 'Time for your scheduled reminder!'}`);
+    }, 1000);
+    
+  }, [playSound, notificationPermission]);
+
+  // Service Worker Registration and Setup
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then((registration) => {
+          console.log('✅ Service Worker registered successfully:', registration);
+          
+          // Listen for messages from service worker
+          navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'REMINDER_ALARM') {
+              triggerReminderAlarm(event.data.reminder);
+            }
+          });
+          
+          // Request background sync for reminders
+          if ('sync' in registration) {
+            registration.sync.register('reminder-check');
+          }
+        })
+        .catch((error) => {
+          console.error('❌ Service Worker registration failed:', error);
+        });
+    }
+
+    // Request notification permission
+    if ('Notification' in window && notificationPermission === 'default') {
+      Notification.requestPermission().then(permission => {
+        setNotificationPermission(permission);
+      });
+    }
+  }, [triggerReminderAlarm, notificationPermission]);
+
+  // Initialize Backup System
+  useEffect(() => {
+    initializeBackupSystem();
+  }, []);
 
   useEffect(() => {
     const anyModalOpen = 
@@ -510,7 +655,8 @@ const App: React.FC = () => {
       isAllNotesModalOpen ||
       isCalendarModalOpen ||
       showCurrentBlockModal ||
-      isCalculatorModalOpen;
+      isCalculatorModalOpen ||
+      isReminderModalOpen;
 
     if (anyModalOpen || isLoading) {
       document.body.style.overflow = 'hidden';
@@ -521,7 +667,7 @@ const App: React.FC = () => {
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [selectedItem, isHistoryModalOpen, isFormModalOpen, isGoalSettingModalOpen, isCustomCountdownModalOpen, isAllNotesModalOpen, isCalendarModalOpen, isLoading, showCurrentBlockModal, isCalculatorModalOpen]);
+  }, [selectedItem, isHistoryModalOpen, isFormModalOpen, isGoalSettingModalOpen, isCustomCountdownModalOpen, isAllNotesModalOpen, isCalendarModalOpen, isLoading, showCurrentBlockModal, isCalculatorModalOpen, isReminderModalOpen]);
 
 
   useEffect(() => {
@@ -541,9 +687,9 @@ const App: React.FC = () => {
     const totalNgn = activeWishlist.reduce((total, item) => total + item.priceNgn, 0);
     return {
       totalCostNgn: totalNgn,
-      totalCostUsd: totalNgn / NGN_TO_USD_RATE,
+      totalCostUsd: totalNgn / ngnToUsdRate,
     };
-  }, [wishlist]);
+  }, [wishlist, ngnToUsdRate]);
 
   const handleOpenDetailsModal = useCallback((item: WishlistItem) => {
     setSelectedItem(item);
@@ -564,7 +710,44 @@ const App: React.FC = () => {
       setIsCalendarModalOpen(false);
       setShowCurrentBlockModal(false);
       setIsCalculatorModalOpen(false);
+      setIsReminderModalOpen(false);
+      setReminderToEdit(null);
   };
+
+  // Reminder Handlers
+  const handleSaveReminder = useCallback((reminder: Reminder) => {
+    setReminders(prev => {
+      const existingIndex = prev.findIndex(r => r.id === reminder.id);
+      if (existingIndex >= 0) {
+        // Update existing
+        const updated = [...prev];
+        updated[existingIndex] = reminder;
+        return updated;
+      } else {
+        // Add new
+        return [...prev, reminder];
+      }
+    });
+  }, []);
+
+  const handleEditReminder = useCallback((reminder: Reminder) => {
+    setReminderToEdit(reminder);
+    setIsReminderModalOpen(true);
+  }, []);
+
+  const handleDeleteReminder = useCallback((id: string) => {
+    if (confirm('Are you sure you want to delete this reminder?')) {
+      setReminders(prev => prev.filter(r => r.id !== id));
+    }
+  }, []);
+
+  const handleToggleReminderActive = useCallback((id: string) => {
+    setReminders(prev => 
+      prev.map(r => 
+        r.id === id ? { ...r, isActive: !r.isActive } : r
+      )
+    );
+  }, []);
 
   const handleSave = (amountNgn: number, originalInputCurrency: 'NGN' | 'USD', originalInputAmount: number) => {
     if (amountNgn > 0) {
@@ -576,6 +759,7 @@ const App: React.FC = () => {
         type: 'add',
         originalAmount: originalInputAmount,
         originalCurrency: originalInputCurrency,
+        exchangeRateUsed: ngnToUsdRate
       };
       setSavingsHistory(prev => [newRecord, ...prev]);
     }
@@ -1062,6 +1246,7 @@ const App: React.FC = () => {
                   savedAmount={savedAmount}
                   totalCostNgn={totalCostNgn}
                   totalCostUsd={totalCostUsd}
+                  ngnToUsdRate={ngnToUsdRate}
                   onSave={handleSave}
                   onRemove={handleRemove}
                   onShowHistory={() => setIsHistoryModalOpen(true)}
@@ -1171,6 +1356,35 @@ const App: React.FC = () => {
         </div>
       )}
 
+      {currentPage === 'reminders' && (
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white text-center flex-1">
+              ⏰ Reminders
+            </h2>
+            <button
+              onClick={() => {
+                setReminderToEdit(null);
+                setIsReminderModalOpen(true);
+              }}
+              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold rounded-lg hover:from-purple-700 hover:to-blue-700 transition-colors duration-300 flex items-center space-x-2 shadow-lg"
+            >
+              <span className="text-xl">➕</span>
+              <span>New Reminder</span>
+            </button>
+          </div>
+          
+          <div className="bg-gray-900 rounded-2xl p-6 shadow-2xl">
+            <ReminderList
+              reminders={reminders}
+              onEdit={handleEditReminder}
+              onDelete={handleDeleteReminder}
+              onToggleActive={handleToggleReminderActive}
+            />
+          </div>
+        </div>
+      )}
+
 {currentPage === 'settings' && (
         <Settings
           enableTransitionAlarm={enableTransitionAlarm}
@@ -1181,7 +1395,10 @@ const App: React.FC = () => {
           setEnableBlockStartAlarm={setEnableBlockStartAlarm}
           setAlarmVolume={setAlarmVolume}
           setTransitionAlarmMinutes={setTransitionAlarmMinutes}
+          ngnToUsdRate={ngnToUsdRate}
+          setNgnToUsdRate={setNgnToUsdRate}
           playSound={playSound}
+          notificationPermission={notificationPermission}
           requestNotificationPermission={requestNotificationPermission}
           bootcampTimeBlocks={bootcampTimeBlocks}
           growthTimeBlocks={growthTimeBlocks}
@@ -1194,7 +1411,7 @@ const App: React.FC = () => {
 
       {/* Modals */}
       {selectedItem && <ItemDetailsModal item={selectedItem} onClose={handleCloseModals} onDoubleClick={handleCloseModals} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
-      {isHistoryModalOpen && <SavingsHistoryModal history={savingsHistory} onClose={handleCloseModals} onDelete={handleDeleteRecord} />}
+      {isHistoryModalOpen && <SavingsHistoryModal history={savingsHistory} onClose={handleCloseModals} onDelete={handleDeleteRecord} ngnToUsdRate={ngnToUsdRate} />}
       {isFormModalOpen && <ItemFormModal onClose={handleCloseModals} onSave={handleSaveItem} itemToEdit={itemToEdit} />}
       {isGoalSettingModalOpen && <GoalSettingModal isOpen={isGoalSettingModalOpen} onClose={handleCloseModals} onSetGoal={handleSetNewGoal} currentTotalCostNgn={totalCostNgn} />}
       {isCustomCountdownModalOpen && <CustomCountdownModal isOpen={isCustomCountdownModalOpen} onClose={handleCloseModals} onAddCustomCountdown={handleAddCustomCountdown} />}
@@ -1214,6 +1431,13 @@ const App: React.FC = () => {
         onAddHistory={handleAddCalculationToHistory} 
         onDeleteHistory={handleDeleteCalculationHistory} 
         onClearHistory={handleClearCalculatorHistory} 
+      />
+
+      <ReminderModal
+        isOpen={isReminderModalOpen}
+        onClose={handleCloseModals}
+        onSave={handleSaveReminder}
+        reminderToEdit={reminderToEdit}
       />
 
       {/* Visual Alarm Indicator */}
