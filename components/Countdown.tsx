@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
 interface CountdownProps {
-  targetDate: "2025-10-31T00:00:00";
+  targetDate: string;
 }
 
 const Countdown: React.FC<CountdownProps> = ({ targetDate }) => {

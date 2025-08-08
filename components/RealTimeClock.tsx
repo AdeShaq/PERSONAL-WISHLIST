@@ -30,9 +30,11 @@ const RealTimeClock: React.FC = () => {
 
   return (
     <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6 text-center mb-8">
-      <h2 className="text-xl font-bold text-teal-300">Current Date & Time</h2>
-      <p className="text-3xl font-extrabold text-white mt-2">{formattedTime}</p>
-      <p className="text-lg text-gray-400 mt-1">{formattedDate}</p>
+      <h2 className="text-xl font-bold text-teal-300 mb-4">Current Date & Time</h2>
+      <div className="space-y-2">
+        <p className="text-4xl md:text-5xl font-extrabold text-white tracking-wider">{formattedTime}</p>
+        <p className="text-lg md:text-xl text-gray-300">{formattedDate}</p>
+      </div>
     </div>
   );
 };

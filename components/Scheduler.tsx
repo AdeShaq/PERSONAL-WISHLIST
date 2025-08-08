@@ -28,6 +28,8 @@ interface SchedulerProps {
   onAddTimeBlock: (block: Omit<TimeBlock, 'id'>) => void;
   onUpdateTimeBlock: (updatedBlock: TimeBlock) => void;
   onDeleteTimeBlock: (id: string) => void;
+  onMarkComplete?: (blockId: string) => void;
+  onViewDetails?: (block: TimeBlock) => void;
   enableAlarms: boolean;
   transitionAlarmMinutes: number;
   playSound: (soundType: 'hardStop' | 'transition') => void;
@@ -40,6 +42,8 @@ const Scheduler: React.FC<SchedulerProps> = ({
   onAddTimeBlock,
   onUpdateTimeBlock,
   onDeleteTimeBlock,
+  onMarkComplete,
+  onViewDetails,
   enableAlarms,
   transitionAlarmMinutes,
   playSound,
@@ -99,10 +103,26 @@ const Scheduler: React.FC<SchedulerProps> = ({
       const currentMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
 
       if (timelineRef.current) {
-        const totalContentHeight = 24 * 60 * 1.5;
-        const pixelsPerMinute = totalContentHeight / (24 * 60);
-        const newPosition = currentMinutes * pixelsPerMinute;
-        setCurrentTimeLinePosition(newPosition);
+        // Find the current block based on time
+        const now = new Date();
+        const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        
+        const currentBlockIndex = currentSchedule.findIndex(block => {
+          const [startHour, startMin] = block.startTime.split(':').map(Number);
+          const [endHour, endMin] = block.endTime.split(':').map(Number);
+          const startMinutes = startHour * 60 + startMin;
+          let endMinutes = endHour * 60 + endMin;
+          if (endHour === 0 && endMin === 0) endMinutes = 24 * 60;
+          const nowMinutes = now.getHours() * 60 + now.getMinutes();
+          return nowMinutes >= startMinutes && nowMinutes < endMinutes;
+        });
+        
+        if (currentBlockIndex >= 0) {
+          const blockHeight = 120;
+          const blockSpacing = 8;
+          const newPosition = currentBlockIndex * (blockHeight + blockSpacing) + 60; // Middle of block
+          setCurrentTimeLinePosition(newPosition);
+        }
       }
 
       // Alarm logic remains here
@@ -145,52 +165,60 @@ const Scheduler: React.FC<SchedulerProps> = ({
     if (scrollContainerRef.current) {
       const now = new Date();
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
-      const totalDayMinutes = 24 * 60;
-      const pixelsPerMinute = (24 * 60 * 1.5) / totalDayMinutes;
-      const scrollToY = currentMinutes * pixelsPerMinute - (scrollContainerRef.current.offsetHeight / 3);
-
-      gsap.to(scrollContainerRef.current, {
-        scrollTop: scrollToY,
-        duration: 1.5,
-        ease: "power2.out",
-        delay: 0.5
+      
+      // Find the current block
+      const currentBlockIndex = currentSchedule.findIndex(block => {
+        const [startHour, startMin] = block.startTime.split(':').map(Number);
+        const [endHour, endMin] = block.endTime.split(':').map(Number);
+        const startMinutes = startHour * 60 + startMin;
+        let endMinutes = endHour * 60 + endMin;
+        if (endHour === 0 && endMin === 0) endMinutes = 24 * 60;
+        return currentMinutes >= startMinutes && currentMinutes < endMinutes;
       });
+      
+      if (currentBlockIndex >= 0) {
+        const blockHeight = 120;
+        const blockSpacing = 8;
+        const scrollToY = currentBlockIndex * (blockHeight + blockSpacing) - (scrollContainerRef.current.offsetHeight / 3);
+
+        gsap.to(scrollContainerRef.current, {
+          scrollTop: Math.max(0, scrollToY),
+          duration: 1.5,
+          ease: "power2.out",
+          delay: 0.5
+        });
+      }
     }
   }, [timeBlocks]);
 
-  const getBlockStyle = (block: TimeBlock) => {
-    const [startHour, startMin] = block.startTime.split(':').map(Number);
-    const [endHour, endMin] = block.endTime.split(':').map(Number);
-
-    const startMinutes = startHour * 60 + startMin;
-    let endMinutes = endHour * 60 + endMin;
-    if (endHour === 0 && endMin === 0) endMinutes = 24 * 60;
-
-    const durationMinutes = endMinutes - startMinutes;
-    const pixelsPerMinute = 1.5;
-    const gapInPixels = 4;
-
-    const topPosition = startMinutes * pixelsPerMinute;
-    const height = (durationMinutes * pixelsPerMinute) - gapInPixels;
+  const getBlockStyle = (block: TimeBlock, index: number) => {
+    // Simple approach: each block gets a fixed height and spacing
+    const blockHeight = 120; // Fixed height for each block
+    const blockSpacing = 8; // Space between blocks
+    const topPosition = index * (blockHeight + blockSpacing);
 
     return {
       top: `${topPosition}px`,
-      height: `${Math.max(0, height)}px`,
-      minHeight: '46px',
+      height: `${blockHeight}px`,
+      minHeight: `${blockHeight}px`,
     };
   };
 
   const renderTimeLabels = () => {
     const labels = [];
-    const pixelsPerMinute = 1.5;
-    for (let i = 0; i <= 24; i++) {
-      const topPosition = i * 60 * pixelsPerMinute;
+    const blockHeight = 120;
+    const blockSpacing = 8;
+    
+    // Show time labels aligned with blocks
+    currentSchedule.forEach((block, index) => {
+      const topPosition = index * (blockHeight + blockSpacing);
       labels.push(
-        <div key={`time-${i}`} className="absolute left-0 w-14 text-right pr-2 text-xs text-gray-400 -translate-y-1/2" style={{ top: `${topPosition}px` }}>
-          {formatTime12Hour(`${i}:00`)}
+        <div key={`time-${index}`} className="absolute left-0 w-14 text-right pr-2 text-xs text-gray-400" style={{ top: `${topPosition + 10}px` }}>
+          {formatTime12Hour(block.startTime)}
         </div>
       );
-    }
+    });
+    
     return labels;
   };
   
@@ -259,14 +287,14 @@ const Scheduler: React.FC<SchedulerProps> = ({
         </div>
 
         <div ref={scrollContainerRef} className="relative w-full flex-grow overflow-y-auto custom-scrollbar pr-2">
-            <div ref={timelineRef} className="relative w-full" style={{ height: `${24 * 60 * 1.5}px`}}>
+            <div ref={timelineRef} className="relative w-full" style={{ height: `${currentSchedule.length * (120 + 8) + 100}px`}}>
               {renderTimeLabels()}
 
-              {currentSchedule.map(block => (
+              {currentSchedule.map((block, index) => (
                 <div
                   key={block.id}
-                  className={`absolute left-16 right-0 rounded-lg p-3 text-white shadow-lg flex flex-col justify-center group cursor-pointer border backdrop-blur-sm transition-colors duration-200 ${categoryBgColors[block.category]}`}
-                  style={getBlockStyle(block)}
+                  className={`absolute left-16 right-0 rounded-lg p-4 text-white shadow-lg flex flex-col justify-between group cursor-pointer border backdrop-blur-sm transition-colors duration-200 ${categoryBgColors[block.category]}`}
+                  style={getBlockStyle(block, index)}
                   onClick={() => handleOpenBlockDetailsModal(block)}
                 >
                   <div className="flex-grow">
@@ -274,17 +302,56 @@ const Scheduler: React.FC<SchedulerProps> = ({
                       <p className="text-xs text-gray-300 mt-1">
                         {formatTime12Hour(block.startTime)} - {formatTime12Hour(block.endTime)}
                       </p>
+                      {block.isCompleted && (
+                        <div className="flex items-center mt-1">
+                          <svg className="w-4 h-4 text-green-400 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                          <span className="text-xs text-green-400 font-semibold">Completed</span>
+                        </div>
+                      )}
                   </div>
                   
                   <p className="text-xs font-semibold text-gray-400 mt-2">{block.category}</p>
 
-                  <div className="absolute top-2 right-2 flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                      <button onClick={(e) => { e.stopPropagation(); handleOpenTimeBlockModal(block); }} className="p-1.5 rounded-full text-white bg-gray-900/60 hover:bg-yellow-500/80" title="Edit Block">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                  {/* Action Buttons - Always visible on mobile, hover on desktop */}
+                  <div className="flex flex-wrap gap-1 mt-3 md:mt-0 md:absolute md:bottom-3 md:right-3 md:opacity-0 md:group-hover:opacity-100 md:transition-opacity md:duration-200">
+                    {onViewDetails && (
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); onViewDetails(block); }} 
+                        className="px-2 py-1 text-xs bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors duration-200"
+                        title="View Details"
+                      >
+                        View Details
                       </button>
-                      <button onClick={(e) => { e.stopPropagation(); onDeleteTimeBlock(block.id); }} className="p-1.5 rounded-full text-white bg-gray-900/60 hover:bg-red-500/80" title="Delete Block">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                    )}
+                    {onMarkComplete && !block.isCompleted && (
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); onMarkComplete(block.id); }} 
+                        className="px-2 py-1 text-xs bg-green-500 hover:bg-green-600 text-white rounded transition-colors duration-200"
+                        title="Mark Complete"
+                      >
+                        Complete
                       </button>
+                    )}
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleOpenTimeBlockModal(block); }} 
+                      className="p-1 rounded text-white bg-gray-900/60 hover:bg-yellow-500/80 transition-colors duration-200" 
+                      title="Edit Block"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); onDeleteTimeBlock(block.id); }} 
+                      className="p-1 rounded text-white bg-gray-900/60 hover:bg-red-500/80 transition-colors duration-200" 
+                      title="Delete Block"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
                   </div>
                 </div>
               ))}

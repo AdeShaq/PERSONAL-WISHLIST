@@ -563,6 +563,12 @@ const App: React.FC = () => {
         : item
     ));
   };
+
+  const handleReactivateItem = useCallback((id: number, currentStatus: 'ticked_off' | 'deleted') => {
+    setWishlist(prev => prev.map(item =>
+      item.id === id ? { ...item, status: 'active' } : item
+    ));
+  }, []);
   
   const handleAddNote = (itemId: number, noteText: string, noteColor: string, noteId?: number) => {
     setWishlist(prev => prev.map(item => {
@@ -953,6 +959,31 @@ const App: React.FC = () => {
 
       {currentPage === 'wishlist' && (
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          {/* Header Section with Clock and Countdown */}
+          <div className="text-center mb-12">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-4">
+              Personal Wishlist
+            </h1>
+            <h2 className="text-2xl md:text-3xl font-bold text-teal-300 mb-8">
+              Savings Tracker
+            </h2>
+            
+            {/* Real-time Clock */}
+            <RealTimeClock />
+            
+            {/* Countdown Timer */}
+            <div className="mb-8">
+              <h3 className="text-xl font-semibold text-gray-300 mb-4">Time Until Goal</h3>
+              <div 
+                onClick={() => setIsCalendarModalOpen(true)} 
+                className="cursor-pointer hover:scale-105 transition-transform duration-200"
+                title="Click to open calendar"
+              >
+                <Countdown targetDate="2025-10-31T00:00:00" />
+              </div>
+            </div>
+          </div>
+          
           <div className="flex flex-col md:flex-row gap-8">
             <div className="w-full md:w-1/3 md:pr-8">
               <div className="sticky top-24">
@@ -962,18 +993,32 @@ const App: React.FC = () => {
                   totalCostUsd={totalCostUsd}
                   onSave={handleSave}
                   onRemove={handleRemove}
-                  onReset={handleResetSavings}
-                  onHistory={() => setIsHistoryModalOpen(true)}
+                  onShowHistory={() => setIsHistoryModalOpen(true)}
+                  onAddItem={() => handleOpenFormModal(null)}
+                  onResetSavings={handleResetSavings}
                   onSetGoal={() => setIsGoalSettingModalOpen(true)}
+                  onAddCustomCountdown={() => setIsCustomCountdownModalOpen(true)}
+                  onOpenCalculator={handleOpenCalculatorModal}
                 />
-                <div className="mt-8 text-center">
-                  <button
-                    onClick={() => handleOpenFormModal(null)}
-                    className="w-full bg-teal-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-teal-600 transition-colors duration-300 shadow-lg"
-                  >
-                    Add New Wishlist Item
-                  </button>
+                <div className="mt-8 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      onClick={() => setIsAllNotesModalOpen(true)}
+                      className="bg-purple-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-purple-600 transition-colors duration-300 text-sm"
+                    >
+                      View All Notes
+                    </button>
+                    <button
+                      onClick={() => setIsCalendarModalOpen(true)}
+                      className="bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-600 transition-colors duration-300 text-sm"
+                    >
+                      Calendar
+                    </button>
+                  </div>
                 </div>
+                
+                {/* Quick Navigation */}
+                <QuickNavigation items={activeWishlistItems} />
               </div>
             </div>
             <div className="w-full md:w-2/3">
@@ -985,11 +1030,10 @@ const App: React.FC = () => {
                   <WishlistItemCard
                     key={item.id}
                     item={item}
-                    savedAmount={savedAmount}
                     onCardClick={() => handleOpenDetailsModal(item)}
                     onDelete={() => handleDeleteItem(item.id)}
                     onEdit={() => handleOpenFormModal(item)}
-                    onToggleStatus={() => handleToggleItemStatus(item.id, item.status as 'active' | 'ticked_off')}
+                    onToggleStatus={handleToggleItemStatus}
                     onAddNote={handleAddNote}
                     onDeleteNote={handleDeleteNote}
                   />
@@ -997,6 +1041,7 @@ const App: React.FC = () => {
               </div>
               <ArchiveList
                 items={archiveWishlistItems}
+                onReactivate={handleReactivateItem}
                 onPermanentDelete={handlePermanentDelete}
               />
             </div>
@@ -1012,6 +1057,8 @@ const App: React.FC = () => {
           onAddTimeBlock={(block) => handleAddTimeBlock(block, selectedScheduleType)}
           onUpdateTimeBlock={(block) => handleUpdateTimeBlock(block, selectedScheduleType)}
           onDeleteTimeBlock={(id) => handleDeleteTimeBlock(id, selectedScheduleType)}
+          onMarkComplete={handleMarkBlockComplete}
+          onViewDetails={handleViewBlockDetails}
           enableAlarms={enableTransitionAlarm || enableBlockStartAlarm}
           transitionAlarmMinutes={transitionAlarmMinutes}
           playSound={playSound}
@@ -1082,7 +1129,12 @@ const App: React.FC = () => {
       {isCustomCountdownModalOpen && <CustomCountdownModal isOpen={isCustomCountdownModalOpen} onClose={handleCloseModals} onAddCustomCountdown={handleAddCustomCountdown} />}
       {isAllNotesModalOpen && <AllNotesModal isOpen={isAllNotesModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
       {isCalendarModalOpen && <CalendarModal isOpen={isCalendarModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
-      <CurrentBlockModal isOpen={showCurrentBlockModal} onClose={() => setShowCurrentBlockModal(false)} block={currentBlockDetails} />
+      <CurrentBlockModal 
+        isOpen={showCurrentBlockModal} 
+        onClose={() => setShowCurrentBlockModal(false)} 
+        block={currentBlockDetails} 
+        onMarkComplete={handleMarkBlockComplete}
+      />
       
       <CalculatorModal 
         isOpen={isCalculatorModalOpen} 

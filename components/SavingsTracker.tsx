@@ -18,8 +18,6 @@ interface SavingsTrackerProps {
 }
 
 const SavingsTracker: React.FC<SavingsTrackerProps> = ({
-  // THIS IS THE FIX: Provide default values of 0.
-  // This prevents the component from crashing if the props are undefined during the initial render.
   totalCostNgn = 0,
   totalCostUsd = 0,
   savedAmount = 0,
@@ -221,3 +219,4 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
 };
 
 export default SavingsTracker;
+

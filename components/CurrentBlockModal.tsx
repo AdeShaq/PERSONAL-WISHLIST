@@ -6,9 +6,10 @@ interface CurrentBlockModalProps {
   isOpen: boolean;
   onClose: () => void;
   block: TimeBlock | null;
+  onMarkComplete?: (blockId: string) => void;
 }
 
-const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, block }) => {
+const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, block, onMarkComplete }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -63,11 +64,11 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl p-6 w-full max-w-md transform transition-all duration-300 ease-out"
+        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl p-6 w-full max-w-2xl transform transition-all duration-300 ease-out max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()} // Prevent closing when clicking inside the modal
       >
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-2xl font-bold text-white">Current Activity</h2>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-white">Activity Details</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-white transition-colors duration-200"
@@ -79,30 +80,102 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
           </button>
         </div>
 
-        <div className="space-y-4">
-          <p className="text-gray-300">
-            <span className="font-semibold">Block Title:</span> {block.title}
-          </p>
-          <p className="text-gray-300">
-            <span className="font-semibold">Category:</span>{' '}
-            <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${categoryColors[block.category] || 'bg-gray-500'}`}>
-              {block.category}
-            </span>
-          </p>
-          <p className="text-gray-300">
-            <span className="font-semibold">Time:</span> {formatTime12Hour(block.startTime)} - {formatTime12Hour(block.endTime)}
-          </p>
+        <div className="space-y-6">
+          {/* Block Title */}
+          <div>
+            <h3 className="text-xl font-bold text-white mb-2">{block.title}</h3>
+            <div className="flex items-center space-x-3">
+              <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${categoryColors[block.category] || 'bg-gray-500'}`}>
+                {block.category}
+              </span>
+              <span className="text-gray-300 text-sm">
+                {formatTime12Hour(block.startTime)} - {formatTime12Hour(block.endTime)}
+              </span>
+              {block.isCompleted && (
+                <div className="flex items-center text-green-400">
+                  <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                  <span className="text-xs font-semibold">Completed</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* What to do during this block */}
           {block.description && (
-            <div className="mt-4 pt-4 border-t border-gray-700">
-              <p className="text-gray-400 leading-relaxed">{block.description}</p>
+            <div className="bg-gray-700/50 rounded-lg p-4">
+              <h4 className="text-lg font-semibold text-teal-300 mb-3">What to focus on:</h4>
+              <p className="text-gray-300 leading-relaxed">{block.description}</p>
             </div>
           )}
+
+          {/* Tips based on category */}
+          <div className="bg-gray-700/30 rounded-lg p-4">
+            <h4 className="text-lg font-semibold text-orange-300 mb-3">💡 Tips for success:</h4>
+            <div className="text-gray-300 text-sm space-y-2">
+              {block.category === 'Coding' && (
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Eliminate distractions - close social media and unnecessary tabs</li>
+                  <li>Use the Pomodoro technique: 25 minutes focused work, 5 minute break</li>
+                  <li>Keep a notebook handy to jot down questions or ideas</li>
+                  <li>Test your code frequently and commit changes regularly</li>
+                </ul>
+              )}
+              {block.category === 'Fitness' && (
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Warm up properly to prevent injury</li>
+                  <li>Focus on form over speed or weight</li>
+                  <li>Stay hydrated throughout your workout</li>
+                  <li>Listen to your body and rest when needed</li>
+                </ul>
+              )}
+              {block.category === 'Creative' && (
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Start with rough sketches or wireframes</li>
+                  <li>Don't aim for perfection in the first iteration</li>
+                  <li>Gather inspiration but avoid copying directly</li>
+                  <li>Take breaks to let ideas marinate</li>
+                </ul>
+              )}
+              {block.category === 'Personal Growth' && (
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Find a quiet, comfortable space</li>
+                  <li>Be present and mindful during this time</li>
+                  <li>Reflect on your progress and goals</li>
+                  <li>Practice gratitude for what you have</li>
+                </ul>
+              )}
+              {block.category === 'Routine' && (
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Use this time to recharge and reset</li>
+                  <li>Prepare for the next activity</li>
+                  <li>Stay mindful even during routine tasks</li>
+                  <li>Use transition time to mentally switch gears</li>
+                </ul>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div className="mt-6 text-center">
+        <div className="mt-8 flex flex-col sm:flex-row gap-3">
+          {onMarkComplete && !block.isCompleted && (
+            <button
+              onClick={() => {
+                onMarkComplete(block.id);
+                onClose();
+              }}
+              className="flex-1 px-6 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition-colors duration-300 flex items-center justify-center"
+            >
+              <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              Mark Complete
+            </button>
+          )}
           <button
             onClick={onClose}
-            className="px-6 py-3 bg-teal-500 text-white font-bold rounded-lg hover:bg-teal-600 transition-colors duration-300"
+            className="flex-1 px-6 py-3 bg-teal-500 text-white font-bold rounded-lg hover:bg-teal-600 transition-colors duration-300"
           >
             Got It!
           </button>
