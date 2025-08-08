@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { wishlistItems as initialWishlistItems, NGN_TO_USD_RATE, bootcampDaySchedule, focusDaySchedule, calculateWeeklyTargets, initialGOMYCODEModules } from './constants';
+import { wishlistItems as initialWishlistItems, NGN_TO_USD_RATE, bootcampDaySchedule, growthDaySchedule, restDaySchedule, calculateWeeklyTargets, initialGOMYCODEModules } from './constants';
 import { WishlistItem, SavingsRecord, CustomCountdown, TimeBlock, AggregatedWeeklyGoal, IndividualGoal, GOMYCODEModule, Book, ProjectTask, ProjectStatus, Habit, Category } from './types';
 import WishlistItemCard from './components/WishlistItemCard';
 import ItemDetailsModal from './components/ItemDetailsModal';
@@ -23,7 +23,9 @@ import ProjectTracker from './components/ProjectTracker';
 import HabitTracker from './components/HabitTracker';
 import Settings from './components/Settings';
 import CurrentBlockModal from './components/CurrentBlockModal';
-import Navbar from './components/Navbar'; // Import the new Navbar component
+import Navbar from './components/Navbar';
+import CalculatorModal from './components/CalculatorModal';
+import OnboardingModal from './components/OnboardingModal';
 import { gsap } from 'gsap';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import * as Tone from 'tone';
@@ -42,6 +44,7 @@ const emptyHabits: Habit[] = [];
 
 const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
   const [trackingSubTab, setTrackingSubTab] = useState<TrackingSubTab>('gomycode');
 
@@ -91,42 +94,84 @@ const App: React.FC = () => {
     }
   });
 
+  const [isCalculatorModalOpen, setIsCalculatorModalOpen] = useState(false);
+  const [calculatorHistory, setCalculatorHistory] = useState<string[]>(() => {
+    try {
+      const savedHistory = localStorage.getItem('calculatorHistory');
+      return savedHistory ? JSON.parse(savedHistory) : [];
+    } catch (error) {
+      return [];
+    }
+  });
+  
+  const [enableTransitionAlarm, setEnableTransitionAlarm] = useState<boolean>(() => { const d = localStorage.getItem('enableTransitionAlarm'); return d ? JSON.parse(d) : true; });
+  const [enableBlockStartAlarm, setEnableBlockStartAlarm] = useState<boolean>(() => { const d = localStorage.getItem('enableBlockStartAlarm'); return d ? JSON.parse(d) : true; });
+  const [alarmVolume, setAlarmVolume] = useState<number>(() => { const d = localStorage.getItem('alarmVolume'); return d ? JSON.parse(d) : 0; }); // Stored as dB from -60 to 0
+  const [transitionAlarmMinutes, setTransitionAlarmMinutes] = useState<number>(() => { const d = localStorage.getItem('transitionAlarmMinutes'); return d ? parseInt(d, 10) : 5; });
+
+
   // NEW FEATURE STATES: Initialize from localStorage or empty arrays
   // Scheduler Data Management
-  const [selectedScheduleType, setSelectedScheduleType] = useState<'bootcamp' | 'focus'>(() => {
+  const [selectedScheduleType, setSelectedScheduleType] = useState<'bootcamp' | 'growth' | 'rest'>(() => {
     const savedType = localStorage.getItem('selectedScheduleType');
-    if (savedType === 'bootcamp' || savedType === 'focus') {
+    if (savedType === 'bootcamp' || savedType === 'growth' || savedType === 'rest') {
       return savedType;
     }
     const today = new Date();
     const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-    return (dayOfWeek >= 1 && dayOfWeek <= 3) ? 'bootcamp' : 'focus';
+    if (dayOfWeek >= 1 && dayOfWeek <= 3) return 'bootcamp';
+    if (dayOfWeek >= 4 && dayOfWeek <= 6) return 'growth';
+    return 'rest';
   });
 
   const [bootcampTimeBlocks, setBootcampTimeBlocks] = useState<TimeBlock[]>(() => {
     try {
       const savedBlocks = localStorage.getItem('bootcampTimeBlocks');
-      return savedBlocks ? JSON.parse(savedBlocks) : bootcampDaySchedule;
+      // NOTE: Ensure isCompleted property is present
+      return savedBlocks 
+        ? JSON.parse(savedBlocks).map((b: TimeBlock) => ({ ...b, isCompleted: b.isCompleted || false })) 
+        : bootcampDaySchedule.map(b => ({ ...b, isCompleted: false }));
     } catch (error) {
       console.error("Error parsing bootcampTimeBlocks from localStorage", error);
-      return bootcampDaySchedule;
+      return bootcampDaySchedule.map(b => ({ ...b, isCompleted: false }));
     }
   });
 
-  const [focusTimeBlocks, setFocusTimeBlocks] = useState<TimeBlock[]>(() => {
+  const [growthTimeBlocks, setGrowthTimeBlocks] = useState<TimeBlock[]>(() => {
     try {
-      const savedBlocks = localStorage.getItem('focusTimeBlocks');
-      return savedBlocks ? JSON.parse(savedBlocks) : focusDaySchedule;
+      const savedBlocks = localStorage.getItem('growthTimeBlocks');
+      // NOTE: Ensure isCompleted property is present
+      return savedBlocks 
+        ? JSON.parse(savedBlocks).map((b: TimeBlock) => ({ ...b, isCompleted: b.isCompleted || false })) 
+        : growthDaySchedule.map(b => ({ ...b, isCompleted: false }));
     } catch (error) {
-      console.error("Error parsing focusTimeBlocks from localStorage", error);
-      return focusDaySchedule;
+      console.error("Error parsing growthTimeBlocks from localStorage", error);
+      return growthDaySchedule.map(b => ({ ...b, isCompleted: false }));
+    }
+  });
+
+  const [restTimeBlocks, setRestTimeBlocks] = useState<TimeBlock[]>(() => {
+    try {
+      const savedBlocks = localStorage.getItem('restTimeBlocks');
+      return savedBlocks 
+        ? JSON.parse(savedBlocks).map((b: TimeBlock) => ({ ...b, isCompleted: b.isCompleted || false }))
+        : restDaySchedule.map(b => ({ ...b, isCompleted: false }));
+    } catch (error) {
+      console.error("Error parsing restTimeBlocks from localStorage", error);
+      return restDaySchedule.map(b => ({ ...b, isCompleted: false }));
     }
   });
 
   // Memoize the current set of time blocks being used by the scheduler
   const timeBlocks = useMemo(() => {
-    return selectedScheduleType === 'bootcamp' ? bootcampTimeBlocks : focusTimeBlocks;
-  }, [selectedScheduleType, bootcampTimeBlocks, focusTimeBlocks]);
+    if (selectedScheduleType === 'bootcamp') {
+        return bootcampTimeBlocks;
+    } else if (selectedScheduleType === 'growth') {
+        return growthTimeBlocks;
+    } else {
+        return restTimeBlocks;
+    }
+  }, [selectedScheduleType, bootcampTimeBlocks, growthTimeBlocks, restTimeBlocks]);
 
 
   // Aggregated Weekly Goals (calculated from schedule)
@@ -188,10 +233,10 @@ const App: React.FC = () => {
   const [books, setBooks] = useState<Book[]>(() => {
     try {
       const savedBooks = localStorage.getItem('books');
-      return savedBooks ? JSON.parse(savedBooks) : emptyBooks;
+      return savedBooks ? JSON.parse(savedBooks) : [];
     } catch (error) {
       console.error("Error parsing books from localStorage", error);
-      return emptyBooks;
+      return [];
     }
   });
 
@@ -257,22 +302,6 @@ const App: React.FC = () => {
   // Main countdown target date (now explicitly managed)
   const [mainCountdownTargetDate, setMainCountdownTargetDate] = useState("2025-10-31T00:00:00");
 
-  // Alarm states
-  const [enableAlarms, setEnableAlarms] = useState<boolean>(() => {
-    const saved = localStorage.getItem('enableAlarms');
-    return saved ? JSON.parse(saved) : true; // Default to true
-  });
-  const [hardStopAlarmSound, setHardStopAlarmSound] = useState<string>(() => {
-    return localStorage.getItem('hardStopAlarmSound') || 'default';
-  });
-  const [transitionAlarmSound, setTransitionAlarmSound] = useState<string>(() => {
-    return localStorage.getItem('transitionAlarmSound') || 'default';
-  });
-  const [transitionAlarmMinutes, setTransitionAlarmMinutes] = useState<number>(() => {
-    const saved = localStorage.getItem('transitionAlarmMinutes');
-    return saved ? parseInt(saved, 10) : 5; // Default to 5 minutes
-  });
-
   // State to track if AudioContext has been started
   const [isAudioContextStarted, setIsAudioContextStarted] = useState(false);
   // State to track notification permission
@@ -287,60 +316,31 @@ const App: React.FC = () => {
   // Keep track of fired alarms to prevent repeated firing within the same block
   const firedAlarmsRef = useRef<Set<string>>(new Set());
 
-  // Function to play sound using Tone.js
   const playSound = useCallback((soundType: 'hardStop' | 'transition' | 'blockStart') => {
-    if (!enableAlarms) return;
+    const play = (synthType: any, note: any, duration: any) => {
+      if (Tone.context.state === 'running') {
+        const synth = new synthType().toDestination();
+        synth.volume.value = alarmVolume; 
+        synth.triggerAttackRelease(note, duration, Tone.now());
+        setTimeout(() => synth.dispose(), 1000);
+      }
+    };
+    
+    const startAudio = () => {
+        if (soundType === 'hardStop' || soundType === 'blockStart') play(Tone.Synth, "C4", "8n");
+        if (soundType === 'transition') play(Tone.MembraneSynth, "C2", "16n");
+    };
 
-    // Ensure Tone.js is started (required for audio to play in browsers after user interaction)
     if (Tone.context.state !== 'running') {
-      Tone.start().then(() => {
-        setIsAudioContextStarted(true); // Mark as started
-        let synth: Tone.Synth | Tone.MembraneSynth | Tone.PolySynth | null = null;
-
-        if (soundType === 'hardStop') {
-          synth = new Tone.Synth().toDestination();
-          synth.triggerAttackRelease("C4", "8n"); // A short, distinct note
-        } else if (soundType === 'transition') {
-          synth = new Tone.MembraneSynth().toDestination();
-          synth.triggerAttackRelease("C2", "16n"); // A shorter, lower pitched note
-        } else if (soundType === 'blockStart') {
-          synth = new Tone.PolySynth(Tone.Synth).toDestination();
-          const now = Tone.now();
-          synth.triggerAttackRelease(["C3", "E3", "G3"], "8n", now); // A pleasant chord for starting
-        }
-
-        // Dispose of the synth after it plays to prevent memory leaks
-        if (synth) {
-          Tone.Transport.scheduleOnce(() => {
-            synth?.dispose();
-          }, Tone.Transport.currentTime + 1); // Dispose after 1 second
-        }
-      }).catch(e => console.error("Failed to start Tone.js AudioContext:", e));
+        Tone.start().then(() => {
+            setIsAudioContextStarted(true);
+            startAudio();
+        }).catch(e => console.error("Failed to start AudioContext:", e));
     } else {
-      // If context is already running, just play the sound
-      let synth: Tone.Synth | Tone.MembraneSynth | Tone.PolySynth | null = null;
-
-      if (soundType === 'hardStop') {
-        synth = new Tone.Synth().toDestination();
-        synth.triggerAttackRelease("C4", "8n");
-      } else if (soundType === 'transition') {
-        synth = new Tone.MembraneSynth().toDestination();
-        synth.triggerAttackRelease("C2", "16n");
-      } else if (soundType === 'blockStart') {
-        synth = new Tone.PolySynth(Tone.Synth).toDestination();
-        const now = Tone.now();
-        synth.triggerAttackRelease(["C3", "E3", "G3"], "8n", now);
-      }
-
-      if (synth) {
-        Tone.Transport.scheduleOnce(() => {
-          synth?.dispose();
-        }, Tone.Transport.currentTime + 1);
-      }
+        startAudio();
     }
-  }, [enableAlarms]);
+  }, [alarmVolume]);
 
-  // Function to request notification permission
   const requestNotificationPermission = useCallback(async () => {
     if (!('Notification' in window)) {
       console.warn("This browser does not support desktop notification");
@@ -351,22 +351,24 @@ const App: React.FC = () => {
     setNotificationPermission(permission);
     if (permission === 'granted') {
       console.log("Notification permission granted!");
-      // Optionally show a test notification
       new Notification("Notifications Enabled", {
         body: "You'll receive schedule alerts!",
-        icon: "/path/to/icon.png" // Consider adding a small icon for notifications
+        icon: "/path/to/icon.png"
       });
     } else {
       console.warn("Notification permission denied or dismissed.");
     }
   }, []);
 
-
-  // Persistence Effects
   useEffect(() => {
     localStorage.setItem('savedAmount', JSON.stringify(savedAmount));
     localStorage.setItem('savingsHistory', JSON.stringify(savingsHistory));
   }, [savedAmount, savingsHistory]);
+
+  useEffect(() => { localStorage.setItem('enableTransitionAlarm', JSON.stringify(enableTransitionAlarm)); }, [enableTransitionAlarm]);
+  useEffect(() => { localStorage.setItem('enableBlockStartAlarm', JSON.stringify(enableBlockStartAlarm)); }, [enableBlockStartAlarm]);
+  useEffect(() => { localStorage.setItem('alarmVolume', JSON.stringify(alarmVolume)); }, [alarmVolume]);
+  useEffect(() => { localStorage.setItem('transitionAlarmMinutes', transitionAlarmMinutes.toString()); }, [transitionAlarmMinutes]);
 
   useEffect(() => {
     localStorage.setItem('wishlistItems', JSON.stringify(wishlist));
@@ -376,7 +378,6 @@ const App: React.FC = () => {
     localStorage.setItem('customCountdowns', JSON.stringify(customCountdowns));
   }, [customCountdowns]);
 
-  // Persistence for Scheduler data
   useEffect(() => {
     localStorage.setItem('selectedScheduleType', selectedScheduleType);
   }, [selectedScheduleType]);
@@ -386,10 +387,13 @@ const App: React.FC = () => {
   }, [bootcampTimeBlocks]);
 
   useEffect(() => {
-    localStorage.setItem('focusTimeBlocks', JSON.stringify(focusTimeBlocks));
-  }, [focusTimeBlocks]);
+    localStorage.setItem('growthTimeBlocks', JSON.stringify(growthTimeBlocks));
+  }, [growthTimeBlocks]);
 
-  // Persistence for Goals
+  useEffect(() => {
+    localStorage.setItem('restTimeBlocks', JSON.stringify(restTimeBlocks));
+  }, [restTimeBlocks]);
+
   useEffect(() => {
     localStorage.setItem('weeklyGoals', JSON.stringify(weeklyGoals));
   }, [weeklyGoals]);
@@ -397,7 +401,6 @@ const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('individualGoals', JSON.stringify(individualGoals));
   }, [individualGoals]);
-
 
   useEffect(() => {
     localStorage.setItem('gomycodeModules', JSON.stringify(gomycodeModules));
@@ -407,7 +410,6 @@ const App: React.FC = () => {
     localStorage.setItem('books', JSON.stringify(books));
   }, [books]);
 
-  // Persistence for Project Tasks
   useEffect(() => {
     localStorage.setItem('projectTasks', JSON.stringify(projectTasks));
   }, [projectTasks]);
@@ -416,16 +418,17 @@ const App: React.FC = () => {
     localStorage.setItem('habits', JSON.stringify(habits));
   }, [habits]);
 
-  // Persistence for Alarm Settings
   useEffect(() => {
-    localStorage.setItem('enableAlarms', JSON.stringify(enableAlarms));
-    localStorage.setItem('hardStopAlarmSound', hardStopAlarmSound);
-    localStorage.setItem('transitionAlarmSound', transitionAlarmSound);
-    localStorage.setItem('transitionAlarmMinutes', transitionAlarmMinutes.toString());
-  }, [enableAlarms, hardStopAlarmSound, transitionAlarmSound, transitionAlarmMinutes]);
+    localStorage.removeItem('enableAlarms');
+    localStorage.removeItem('hardStopAlarmSound');
+    localStorage.removeItem('transitionAlarmSound');
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('calculatorHistory', JSON.stringify(calculatorHistory));
+  }, [calculatorHistory]);
 
 
-  // Centralized body overflow management
   useEffect(() => {
     const anyModalOpen = 
       selectedItem !== null ||
@@ -435,7 +438,8 @@ const App: React.FC = () => {
       isCustomCountdownModalOpen ||
       isAllNotesModalOpen ||
       isCalendarModalOpen ||
-      showCurrentBlockModal;
+      showCurrentBlockModal ||
+      isCalculatorModalOpen;
 
     if (anyModalOpen || isLoading) {
       document.body.style.overflow = 'hidden';
@@ -446,10 +450,9 @@ const App: React.FC = () => {
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [selectedItem, isHistoryModalOpen, isFormModalOpen, isGoalSettingModalOpen, isCustomCountdownModalOpen, isAllNotesModalOpen, isCalendarModalOpen, isLoading, showCurrentBlockModal]);
+  }, [selectedItem, isHistoryModalOpen, isFormModalOpen, isGoalSettingModalOpen, isCustomCountdownModalOpen, isAllNotesModalOpen, isCalendarModalOpen, isLoading, showCurrentBlockModal, isCalculatorModalOpen]);
 
 
-  // Scroll to Top button visibility
   useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > 300) {
@@ -489,6 +492,7 @@ const App: React.FC = () => {
       setIsAllNotesModalOpen(false);
       setIsCalendarModalOpen(false);
       setShowCurrentBlockModal(false);
+      setIsCalculatorModalOpen(false);
   };
 
   const handleSave = (amountNgn: number, originalInputCurrency: 'NGN' | 'USD', originalInputAmount: number) => {
@@ -665,37 +669,62 @@ const App: React.FC = () => {
     setHabits(prev => prev.filter(habit => habit.id !== id));
   }, []);
 
-  // Scheduler TimeBlock handlers
-  const handleAddTimeBlock = useCallback((block: Omit<TimeBlock, 'id'>) => {
-    const newBlock = { ...block, id: `tb-${Date.now()}` };
-    if (selectedScheduleType === 'bootcamp') {
-      setBootcampTimeBlocks(prev => [...prev, newBlock].sort((a, b) => a.startTime.localeCompare(b.startTime)));
+  const handleAddTimeBlock = useCallback((block: Omit<TimeBlock, 'id' | 'isCompleted'>, scheduleType: 'bootcamp' | 'growth' | 'rest') => {
+    const newBlock = { ...block, id: `tb-${Date.now()}`, isCompleted: false };
+    const updater = (prev: TimeBlock[]) => [...prev, newBlock].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    if (scheduleType === 'bootcamp') {
+      setBootcampTimeBlocks(updater);
+    } else if (scheduleType === 'growth') {
+      setGrowthTimeBlocks(updater);
     } else {
-      setFocusTimeBlocks(prev => [...prev, newBlock].sort((a, b) => a.startTime.localeCompare(b.startTime)));
+      setRestTimeBlocks(updater);
     }
-  }, [selectedScheduleType]);
+  }, []);
 
-  const handleUpdateTimeBlock = useCallback((updatedBlock: TimeBlock) => {
-    if (selectedScheduleType === 'bootcamp') {
-      setBootcampTimeBlocks(prev =>
-        prev.map(block => (block.id === updatedBlock.id ? updatedBlock : block)).sort((a, b) => a.startTime.localeCompare(b.startTime))
+  const handleUpdateTimeBlock = useCallback((updatedBlock: TimeBlock, scheduleType: 'bootcamp' | 'growth' | 'rest') => {
+    const updater = (prev: TimeBlock[]) => prev.map(b => (b.id === updatedBlock.id ? updatedBlock : b)).sort((a, b) => a.startTime.localeCompare(b.startTime));
+    if (scheduleType === 'bootcamp') {
+      setBootcampTimeBlocks(updater);
+    } else if (scheduleType === 'growth') {
+      setGrowthTimeBlocks(updater);
+    } else {
+      setRestTimeBlocks(updater);
+    }
+  }, []);
+
+  const handleDeleteTimeBlock = useCallback((id: string, scheduleType: 'bootcamp' | 'growth' | 'rest') => {
+    const updater = (prev: TimeBlock[]) => prev.filter(b => b.id !== id);
+    if (scheduleType === 'bootcamp') {
+      setBootcampTimeBlocks(updater);
+    } else if (scheduleType === 'growth') {
+      setGrowthTimeBlocks(updater);
+    } else {
+      setRestTimeBlocks(updater);
+    }
+  }, []);
+
+
+  const handleMarkBlockComplete = useCallback((blockId: string) => {
+    const updateBlocks = (blocks: TimeBlock[]) =>
+      blocks.map(block =>
+        block.id === blockId ? { ...block, isCompleted: true } : block
       );
-    } else {
-      setFocusTimeBlocks(prev =>
-        prev.map(block => (block.id === updatedBlock.id ? updatedBlock : block)).sort((a, b) => a.startTime.localeCompare(b.startTime))
-      );
-    }
-  }, [selectedScheduleType]);
 
-  const handleDeleteTimeBlock = useCallback((id: string) => {
     if (selectedScheduleType === 'bootcamp') {
-      setBootcampTimeBlocks(prev => prev.filter(block => block.id !== id));
+      setBootcampTimeBlocks(updateBlocks);
+    } else if (selectedScheduleType === 'growth') {
+      setGrowthTimeBlocks(updateBlocks);
     } else {
-      setFocusTimeBlocks(prev => prev.filter(block => block.id !== id));
+        setRestTimeBlocks(updateBlocks);
     }
   }, [selectedScheduleType]);
+  
+  const handleViewBlockDetails = useCallback((block: TimeBlock) => {
+    setCurrentBlockDetails(block);
+    setShowCurrentBlockModal(true);
+  }, []);
 
-  // Handler for updating AggregatedWeeklyGoal progress
+
   const handleUpdateWeeklyGoalProgress = useCallback((goalId: string, progressChange: number) => {
     setWeeklyGoals(prevGoals =>
       prevGoals.map(goal =>
@@ -706,11 +735,24 @@ const App: React.FC = () => {
     );
   }, []);
 
+  const handleOpenCalculatorModal = useCallback(() => setIsCalculatorModalOpen(true), []);
+  const handleAddCalculationToHistory = useCallback((expression: string) => {
+    setCalculatorHistory(prev => [expression, ...prev]);
+  }, []);
+  const handleDeleteCalculationHistory = useCallback((indexToDelete: number) => {
+    setCalculatorHistory(prev => prev.filter((_, index) => index !== indexToDelete));
+  }, []);
+  const handleClearCalculatorHistory = useCallback(() => {
+    setCalculatorHistory([]);
+  }, []);
 
+  const scrollToTop = () => {
+    gsap.to(window, { duration: 0.5, scrollTo: 0, ease: "power2" });
+  };
+  
   const activeWishlistItems = useMemo(() => wishlist.filter(item => item.status === 'active'), [wishlist]);
   const archiveWishlistItems = useMemo(() => wishlist.filter(item => item.status !== 'active'), [wishlist]);
 
-  // Logic for Dashboard's "What's Next?" and main countdown
   const { currentBlock, nextBlock, timeToNextBlock } = useMemo(() => {
     const now = new Date();
     const currentTimeMinutes = now.getHours() * 60 + now.getMinutes();
@@ -773,7 +815,6 @@ const App: React.FC = () => {
     return { currentBlock: current, nextBlock: next, timeToNextBlock: timeToNext };
   }, [timeBlocks]);
 
-  // Effect to update mainCountdownTargetDate based on nextBlock
   useEffect(() => {
     if (nextBlock) {
       const [nextHour, nextMin] = nextBlock.startTime.split(':').map(Number);
@@ -788,34 +829,31 @@ const App: React.FC = () => {
     }
   }, [nextBlock, timeToNextBlock]);
 
-  // Alarm Logic for Scheduler: Triggers Hard Stop, Transition, and now Block Start Alarms
   const [currentDayOfWeek, setCurrentDayOfWeek] = useState(new Date().getDay());
-  const isSunday = currentDayOfWeek === 0;
-
-  // Update current day of week every minute to ensure accurate schedule display
+  
   useEffect(() => {
     const updateDay = () => {
       setCurrentDayOfWeek(new Date().getDay());
     };
-    const interval = setInterval(updateDay, 60 * 1000); // Check every minute
+    const interval = setInterval(updateDay, 60 * 1000);
     return () => clearInterval(interval);
   }, []);
 
-  // Effect to automatically set schedule type based on day of week
   useEffect(() => {
     const today = new Date().getDay();
     if (today >= 1 && today <= 3) {
       setSelectedScheduleType('bootcamp');
     } else if (today >= 4 && today <= 6) {
-      setSelectedScheduleType('focus');
+      setSelectedScheduleType('growth');
+    } else if (today === 0) { // Sunday
+      setSelectedScheduleType('rest');
     }
   }, [currentDayOfWeek]);
-
 
   useEffect(() => {
     const updateAlarms = () => {
       const now = new Date();
-      if (enableAlarms && !isSunday) {
+      if (selectedScheduleType !== 'rest') {
         timeBlocks.forEach(block => {
           const [startHour, startMin] = block.startTime.split(':').map(Number);
           const [endHour, endMin] = block.endTime.split(':').map(Number);
@@ -823,88 +861,42 @@ const App: React.FC = () => {
           const blockStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startHour, startMin, 0).getTime();
           let blockEndMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), endHour, endMin, 0).getTime();
 
-          if (endHour === 0 && endMin === 0) {
-            blockEndMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0).getTime();
+          if (blockEndMs < blockStartMs) {
+            blockEndMs += 24 * 60 * 60 * 1000;
           }
 
           const currentTimeMs = now.getTime();
-
-          const blockStartAlarmId = `${block.id}-block-start-${blockStartMs}`;
-          if (
-            currentTimeMs >= blockStartMs &&
-            currentTimeMs < blockStartMs + 1000 &&
-            !firedAlarmsRef.current.has(blockStartAlarmId)
-          ) {
+          
+          const startAlarmId = `${block.id}-start-${now.getDate()}`;
+          if (enableBlockStartAlarm && currentTimeMs >= blockStartMs && currentTimeMs < blockStartMs + 2000 && !firedAlarmsRef.current.has(startAlarmId)) {
             playSound('blockStart');
-            console.log(`Block Start Alarm: "${block.title}" has begun!`);
+            if (notificationPermission === 'granted') new Notification(`Block Started: ${block.title}`);
             setCurrentBlockDetails(block);
             setShowCurrentBlockModal(true);
-
-            if (notificationPermission === 'granted') {
-              new Notification(`New Block Started: ${block.title}`, {
-                body: `Time for ${block.category} from ${block.startTime} to ${block.endTime}.`,
-                icon: '/icon-192x192.png',
-                silent: false
-              });
-            }
-
-            firedAlarmsRef.current.add(blockStartAlarmId);
+            firedAlarmsRef.current.add(startAlarmId);
           }
-
-          const hardStopAlarmId = `${block.id}-hard-stop-${blockEndMs}`;
-          if (
-            currentTimeMs >= blockEndMs &&
-            currentTimeMs < blockEndMs + 1000 &&
-            !firedAlarmsRef.current.has(hardStopAlarmId)
-          ) {
-            playSound('hardStop');
-            console.log(`Hard Stop Alarm: Time for "${block.title}" is over!`);
-            firedAlarmsRef.current.add(hardStopAlarmId);
-          }
-
+          
+          const transitionAlarmId = `${block.id}-transition-${now.getDate()}`;
           const transitionPointMs = blockEndMs - (transitionAlarmMinutes * 60 * 1000);
-          const transitionAlarmId = `${block.id}-transition-${transitionPointMs}`;
-          if (
-            currentTimeMs >= transitionPointMs &&
-            currentTimeMs < transitionPointMs + 1000 &&
-            !firedAlarmsRef.current.has(transitionAlarmId)
-          ) {
+          if (enableTransitionAlarm && currentTimeMs >= transitionPointMs && currentTimeMs < transitionPointMs + 2000 && !firedAlarmsRef.current.has(transitionAlarmId)) {
             playSound('transition');
-            console.log(`Transition Alarm: "${block.title}" ends in ${transitionAlarmMinutes} minutes!`);
+            if (notificationPermission === 'granted') new Notification(`${block.title} ends in ${transitionAlarmMinutes} minutes!`);
             firedAlarmsRef.current.add(transitionAlarmId);
           }
         });
 
-        const oneHourAgo = now.getTime() - (60 * 60 * 1000);
-        firedAlarmsRef.current.forEach(alarmId => {
-          const parts = alarmId.split('-');
-          const timestamp = parseInt(parts[parts.length - 1], 10);
-          if (timestamp < oneHourAgo) {
-            firedAlarmsRef.current.delete(alarmId);
-          }
-        });
+        if (now.getHours() === 0 && now.getMinutes() < 1) {
+          firedAlarmsRef.current.clear();
+        }
       }
     };
 
     const alarmInterval = setInterval(updateAlarms, 1000);
     updateAlarms();
     return () => clearInterval(alarmInterval);
-  }, [timeBlocks, enableAlarms, transitionAlarmMinutes, playSound, isSunday, notificationPermission]);
+  }, [timeBlocks, selectedScheduleType, enableBlockStartAlarm, enableTransitionAlarm, transitionAlarmMinutes, playSound, notificationPermission, currentDayOfWeek]);
 
-  const scrollToTop = () => {
-    gsap.to(window, { duration: 1, scrollTo: { y: 0 }, ease: "power2.out" });
-  };
 
-  const handleUserGesture = useCallback(() => {
-    if (!isAudioContextStarted && Tone.context.state !== 'running') {
-      Tone.start().then(() => {
-        setIsAudioContextStarted(true);
-        console.log("AudioContext started by user gesture.");
-      }).catch(e => console.error("Failed to start Tone.js AudioContext on user gesture:", e));
-    }
-  }, [isAudioContextStarted]);
-
-  // Centralized page change handler
   const handlePageChange = (page: Page, subTab?: TrackingSubTab) => {
     setCurrentPage(page);
     if (page === 'tracking' && subTab) {
@@ -912,7 +904,6 @@ const App: React.FC = () => {
     }
   };
 
-  // Refactored tracking tabs array
   const trackingTabsInfo = [
     { key: 'gomycode' as TrackingSubTab, label: 'GOMYCODE' },
     { key: 'books' as TrackingSubTab, label: 'Books' },
@@ -921,11 +912,19 @@ const App: React.FC = () => {
   ];
 
   if (isLoading) {
-    return <LoadingScreen onComplete={() => setIsLoading(false)} />;
+    return <LoadingScreen onComplete={() => {
+      setIsLoading(false);
+      setShowOnboarding(true);
+    }} />;
   }
 
   return (
-    <div className="bg-gray-900 min-h-screen font-poppins text-white relative" onClick={handleUserGesture}>
+    <div className="bg-gray-900 min-h-screen font-poppins text-white relative">
+      <OnboardingModal 
+        isOpen={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+        onComplete={() => setShowOnboarding(false)}
+      />
       <Navbar
         currentPage={currentPage}
         currentTrackingSubTab={trackingSubTab}
@@ -939,12 +938,69 @@ const App: React.FC = () => {
           <Dashboard
             timeBlocks={timeBlocks}
             weeklyGoals={weeklyGoals}
-            individualGoals={individualGoals}
+            habits={habits}
+            books={books}
+            projectTasks={projectTasks}
+            gomycodeModules={gomycodeModules}
             currentBlock={currentBlock}
             nextBlock={nextBlock}
-            timeToNextBlock={timeToNextBlock}
-            onUpdateWeeklyGoalProgress={handleUpdateWeeklyGoalProgress}
+            onMarkComplete={handleMarkBlockComplete}
+            onViewDetails={handleViewBlockDetails}
           />
+        </div>
+
+      )}
+
+      {currentPage === 'wishlist' && (
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+          <div className="flex flex-col md:flex-row gap-8">
+            <div className="w-full md:w-1/3 md:pr-8">
+              <div className="sticky top-24">
+                <SavingsTracker
+                  savedAmount={savedAmount}
+                  totalCostNgn={totalCostNgn}
+                  totalCostUsd={totalCostUsd}
+                  onSave={handleSave}
+                  onRemove={handleRemove}
+                  onReset={handleResetSavings}
+                  onHistory={() => setIsHistoryModalOpen(true)}
+                  onSetGoal={() => setIsGoalSettingModalOpen(true)}
+                />
+                <div className="mt-8 text-center">
+                  <button
+                    onClick={() => handleOpenFormModal(null)}
+                    className="w-full bg-teal-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-teal-600 transition-colors duration-300 shadow-lg"
+                  >
+                    Add New Wishlist Item
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="w-full md:w-2/3">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-8">
+                Active Wishlist
+              </h2>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {activeWishlistItems.map(item => (
+                  <WishlistItemCard
+                    key={item.id}
+                    item={item}
+                    savedAmount={savedAmount}
+                    onCardClick={() => handleOpenDetailsModal(item)}
+                    onDelete={() => handleDeleteItem(item.id)}
+                    onEdit={() => handleOpenFormModal(item)}
+                    onToggleStatus={() => handleToggleItemStatus(item.id, item.status as 'active' | 'ticked_off')}
+                    onAddNote={handleAddNote}
+                    onDeleteNote={handleDeleteNote}
+                  />
+                ))}
+              </div>
+              <ArchiveList
+                items={archiveWishlistItems}
+                onPermanentDelete={handlePermanentDelete}
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -953,10 +1009,10 @@ const App: React.FC = () => {
           timeBlocks={timeBlocks}
           selectedScheduleType={selectedScheduleType}
           onSelectScheduleType={setSelectedScheduleType}
-          onAddTimeBlock={handleAddTimeBlock}
-          onUpdateTimeBlock={handleUpdateTimeBlock}
-          onDeleteTimeBlock={handleDeleteTimeBlock}
-          enableAlarms={enableAlarms}
+          onAddTimeBlock={(block) => handleAddTimeBlock(block, selectedScheduleType)}
+          onUpdateTimeBlock={(block) => handleUpdateTimeBlock(block, selectedScheduleType)}
+          onDeleteTimeBlock={(id) => handleDeleteTimeBlock(id, selectedScheduleType)}
+          enableAlarms={enableTransitionAlarm || enableBlockStartAlarm}
           transitionAlarmMinutes={transitionAlarmMinutes}
           playSound={playSound}
         />
@@ -997,88 +1053,24 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {currentPage === 'wishlist' && (
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-          <header className="text-center mb-8 md:mb-12">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-teal-300">
-              Personal Wishlist Savings Tracker
-            </h1>
-            <p className="mt-4 max-w-2xl mx-auto text-lg text-gray-400">
-              Tracking my savings progress towards acquiring these awesome gadgets.
-            </p>
-          </header>
-
-          <div onClick={() => setIsCalendarModalOpen(true)} className="cursor-pointer">
-            <Countdown targetDate="2025-10-31T00:00:00" />
-          </div>
-
-          {customCountdowns.length > 0 && (
-            <section className="mt-8 p-6 bg-gray-800 border border-gray-700 rounded-2xl shadow-lg space-y-4">
-              <h2 className="text-2xl font-bold text-white mb-4">My Custom Countdowns</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {customCountdowns.map(countdown => (
-                  <div key={countdown.id} className="bg-gray-700/50 p-4 rounded-lg text-center">
-                    <h3 className="text-lg font-semibold text-teal-300">{countdown.name}</h3>
-                    <Countdown targetDate={countdown.targetDate} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <SavingsTracker
-              totalCostNgn={totalCostNgn}
-              totalCostUsd={totalCostUsd}
-              savedAmount={savedAmount}
-              onSave={handleSave}
-              onRemove={handleRemove}
-              onShowHistory={() => setIsHistoryModalOpen(true)}
-              onAddItem={() => handleOpenFormModal(null)}
-              onResetSavings={handleResetSavings}
-              onSetGoal={() => setIsGoalSettingModalOpen(true)}
-              onAddCustomCountdown={() => setIsCustomCountdownModal(true)}
-          />
-
-          <div className="text-center mt-8">
-            <button onClick={() => setIsAllNotesModalOpen(true)} className="px-6 py-3 bg-purple-500 text-white font-bold rounded-lg hover:bg-purple-600 transition-colors duration-300">
-              View All Notes
-            </button>
-          </div>
-
-          {activeWishlistItems.length > 0 && <QuickNavigation items={activeWishlistItems} />}
-
-          <main id="wishlist-container" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 mt-12">
-            {activeWishlistItems.map((item) => (
-              <WishlistItemCard 
-                  key={item.id} 
-                  item={item} 
-                  onCardClick={handleOpenDetailsModal}
-                  onDelete={handleDeleteItem}
-                  onEdit={handleOpenFormModal}
-                  onToggleStatus={handleToggleItemStatus}
-                  onAddNote={handleAddNote}
-                  onDeleteNote={handleDeleteNote}
-              />
-            ))}
-          </main>
-
-          {archiveWishlistItems.length > 0 && <ArchiveList items={archiveWishlistItems} onReactivate={handleToggleItemStatus} onPermanentDelete={handlePermanentDelete} />}
-        </div>
-      )}
-
-      {currentPage === 'settings' && (
+{currentPage === 'settings' && (
         <Settings
-          enableAlarms={enableAlarms}
-          setEnableAlarms={setEnableAlarms}
+          enableTransitionAlarm={enableTransitionAlarm}
+          enableBlockStartAlarm={enableBlockStartAlarm}
+          alarmVolume={alarmVolume}
           transitionAlarmMinutes={transitionAlarmMinutes}
+          setEnableTransitionAlarm={setEnableTransitionAlarm}
+          setEnableBlockStartAlarm={setEnableBlockStartAlarm}
+          setAlarmVolume={setAlarmVolume}
           setTransitionAlarmMinutes={setTransitionAlarmMinutes}
-          hardStopAlarmSound={hardStopAlarmSound}
-          setHardStopAlarmSound={setHardStopAlarmSound}
-          transitionAlarmSound={transitionAlarmSound}
-          setTransitionAlarmSound={setTransitionAlarmSound}
           playSound={playSound}
-          notificationPermission={notificationPermission}
           requestNotificationPermission={requestNotificationPermission}
+          bootcampTimeBlocks={bootcampTimeBlocks}
+          growthTimeBlocks={growthTimeBlocks}
+          restTimeBlocks={restTimeBlocks}
+          onAddTimeBlock={handleAddTimeBlock}
+          onUpdateTimeBlock={handleUpdateTimeBlock}
+          onDeleteTimeBlock={handleDeleteTimeBlock}
         />
       )}
 
@@ -1091,6 +1083,15 @@ const App: React.FC = () => {
       {isAllNotesModalOpen && <AllNotesModal isOpen={isAllNotesModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
       {isCalendarModalOpen && <CalendarModal isOpen={isCalendarModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
       <CurrentBlockModal isOpen={showCurrentBlockModal} onClose={() => setShowCurrentBlockModal(false)} block={currentBlockDetails} />
+      
+      <CalculatorModal 
+        isOpen={isCalculatorModalOpen} 
+        onClose={handleCloseModals} 
+        history={calculatorHistory} 
+        onAddHistory={handleAddCalculationToHistory} 
+        onDeleteHistory={handleDeleteCalculationHistory} 
+        onClearHistory={handleClearCalculatorHistory} 
+      />
 
       {/* Sticky Back to Top Button */}
       {showBackToTop && (

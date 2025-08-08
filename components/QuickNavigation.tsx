@@ -1,5 +1,6 @@
 import React from 'react';
 import { WishlistItem } from '../types'; // Adjust path if necessary
+import { gsap } from 'gsap';
 
 interface QuickNavigationProps {
   items: WishlistItem[];
@@ -19,7 +20,8 @@ const QuickNavigation: React.FC<QuickNavigationProps> = ({ items }) => {
     <section className="mt-8 p-6 bg-gray-800 border border-gray-700 rounded-2xl shadow-lg">
       <h2 className="text-2xl font-bold text-white mb-4">Quick Navigation</h2>
       <div className="flex flex-wrap gap-4 justify-center">
-        {items.map((item) => (
+        {/* FIX: Check if items exists before trying to map over it. */}
+        {items && items.map((item) => (
           <button
             key={item.id}
             onClick={() => scrollToItem(item.id)}

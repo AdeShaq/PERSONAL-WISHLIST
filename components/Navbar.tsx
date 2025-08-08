@@ -44,7 +44,9 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, currentTrackingSubTab, onP
     return (
       <button
         key={item.key}
-        onClick={() => handleNavClick(item.page, item.subTab || 'gomycode')}
+        // FIX: Only pass item.subTab. Do not default to 'gomycode'.
+        // This ensures non-tracking pages have an undefined subTab.
+        onClick={() => handleNavClick(item.page, item.subTab)}
         className={`w-full text-left md:w-auto md:text-center px-4 py-3 md:py-2 rounded-lg font-medium transition-colors duration-200 ${
           isActive ? 'bg-teal-600 text-white' : 'text-gray-300 hover:bg-gray-700'
         }`}

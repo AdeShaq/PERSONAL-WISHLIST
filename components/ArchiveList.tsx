@@ -8,7 +8,8 @@ interface ArchiveListProps {
 }
 
 const ArchiveList: React.FC<ArchiveListProps> = ({ items, onReactivate, onPermanentDelete }) => {
-  if (items.length === 0) {
+  // FIX: Check if items is falsy (null/undefined) before checking its length.
+  if (!items || items.length === 0) {
     return null; // Don't render if there are no archived items
   }
 
@@ -34,7 +35,7 @@ const ArchiveList: React.FC<ArchiveListProps> = ({ items, onReactivate, onPerman
             </div>
             <div className="flex space-x-2">
               <button
-                onClick={() => onReactivate(item.id, item.status)}
+                onClick={() => onReactivate(item.id, item.status as 'ticked_off' | 'deleted')}
                 className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors duration-300"
               >
                 Reactivate

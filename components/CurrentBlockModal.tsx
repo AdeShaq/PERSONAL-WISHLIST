@@ -54,6 +54,7 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
     'Routine': 'bg-gray-600',
   };
 
+
   return (
     <div
       ref={backdropRef}
@@ -91,6 +92,11 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
           <p className="text-gray-300">
             <span className="font-semibold">Time:</span> {formatTime12Hour(block.startTime)} - {formatTime12Hour(block.endTime)}
           </p>
+          {block.description && (
+            <div className="mt-4 pt-4 border-t border-gray-700">
+              <p className="text-gray-400 leading-relaxed">{block.description}</p>
+            </div>
+          )}
         </div>
 
         <div className="mt-6 text-center">

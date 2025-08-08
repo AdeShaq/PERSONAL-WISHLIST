@@ -1,40 +1,32 @@
-import { WishlistItem, TimeBlock, AggregatedWeeklyGoal, Category } from './types'; // Import Category
+// src/constants.ts
+
+import { WishlistItem, TimeBlock, AggregatedWeeklyGoal, ScheduleCategory, GOMYCODEModule } from './types';
+import { v4 as uuidv4 } from 'uuid';
 
 export const NGN_TO_USD_RATE = 1500;
 
-import { GOMYCODEModule } from './types';
-
+// NOTE: This is the updated GOMYCODE curriculum.
 export const initialGOMYCODEModules: GOMYCODEModule[] = [
-    {
-        id: '1',
-        name: 'Introduction to Web Development',
-        progress: 100,
-        progressHistory: []
-    },
-    {
-        id: '2',
-        name: 'JavaScript Fundamentals',
-        progress: 50,
-        progressHistory: []
-    },
-    {
-        id: '3',
-        name: 'React.js Basics',
-        progress: 0,
-        progressHistory: []
-    },
-    {
-        id: '4',
-        name: 'State Management with Redux',
-        progress: 0,
-        progressHistory: []
-    },
-    {
-        id: '5',
-        name: 'Building APIs with Node.js',
-        progress: 0,
-        progressHistory: []
-    },
+    { id: 'gmc1', name: 'Intro to the Web', progress: 0 },
+    { id: 'gmc2', name: 'Git & Version Control', progress: 0 },
+    { id: 'gmc3', name: 'HTML Basics', progress: 0 },
+    { id: 'gmc4', name: 'CSS Essentials', progress: 0 },
+    { id: 'gmc5', name: 'Responsive Design (Bootstrap)', progress: 0 },
+    { id: 'gmc6', name: 'Algorithms & Data Structures', progress: 0 },
+    { id: 'gmc7', name: 'JavaScript Foundations', progress: 0 },
+    { id: 'gmc8', name: 'The World of DOM', progress: 0 },
+    { id: 'gmc9', name: 'Foundations of AI-Powered Vibe Coding', progress: 0 },
+    { id: 'gmc10', name: 'Code the Vibe: From Layout to Interaction with AI', progress: 0 },
+    { id: 'gmc11', name: 'Best Practices and Workflow Optimization with AI', progress: 0 },
+    { id: 'gmc12', name: 'Final Project Studio - Build & Deploy with AI', progress: 0 },
+    { id: 'gmc13', name: 'ES6', progress: 0 },
+    { id: 'gmc14', name: 'REACT JS', progress: 0 },
+    { id: 'gmc15', name: 'Node.js Fundamentals', progress: 0 },
+    { id: 'gmc16', name: 'Express.js & APIs', progress: 0 },
+    { id: 'gmc17', name: 'Database Design & MongoDB', progress: 0 },
+    { id: 'gmc18', name: 'Authentication & Security', progress: 0 },
+    { id: 'gmc19', name: 'Testing & Deployment', progress: 0 },
+    { id: 'gmc20', name: 'Interview Preparation and Final Review', progress: 0 },
 ];
 
 const rawWishlistData = [
@@ -162,34 +154,57 @@ const rawWishlistData = [
     },
 ];
 
-// NEW: Schedule Data for Bootcamp Day and Focus Day
-export const bootcampDaySchedule: TimeBlock[] = [
-    { id: 'b1', title: 'Morning Prayer & Reflection', category: 'Personal Growth', startTime: '07:00', endTime: '07:30' },
-    { id: 'b2', title: 'Gym Session', category: 'Fitness', startTime: '07:30', endTime: '08:30' },
-    { id: 'b3', title: 'Breakfast & Prep', category: 'Routine', startTime: '08:30', endTime: '09:00' },
-    { id: 'b4', title: 'GOMYCODE: Deep Work Block', category: 'Coding', startTime: '09:00', endTime: '13:00' },
-    { id: 'b5', title: 'Lunch Break', category: 'Routine', startTime: '13:00', endTime: '14:00' },
-    { id: 'b6', title: 'GOMYCODE: Labs & Projects', category: 'Coding', startTime: '14:00', endTime: '17:00' },
-    { id: 'b7', title: 'Commute / Wind Down', category: 'Routine', startTime: '17:00', endTime: '18:00' },
-    { id: 'b8', title: 'Design Portfolio Work', category: 'Creative', startTime: '18:00', endTime: '19:30' },
-    { id: 'b9', title: 'Dinner', category: 'Routine', startTime: '19:30', endTime: '20:30' },
-    { id: 'b10', title: 'CS50 Coursework', category: 'Coding', startTime: '20:30', endTime: '22:00' },
-    { id: 'b11', title: 'Reading: \'The Pragmatic Programmer\'', category: 'Personal Growth', startTime: '22:00', endTime: '23:00' },
-    { id: 'b12', title: 'Plan Next Day & Shutdown', category: 'Routine', startTime: '23:00', endTime: '00:00' },
-];
+// Helper to add unique IDs to blocks
+const withIds = (blocks: Omit<TimeBlock, 'id'>[]): TimeBlock[] =>
+  blocks.map(block => ({ ...block, id: uuidv4() }));
 
-export const focusDaySchedule: TimeBlock[] = [
-    { id: 'f1', title: 'Morning Prayer & Reflection', category: 'Personal Growth', startTime: '07:00', endTime: '07:30' },
-    { id: 'f2', title: 'Graphic Design Sprint', category: 'Creative', startTime: '07:30', endTime: '09:00' },
-    { id: 'f3', title: 'Project: Full-Stack App Dev', category: 'Coding', startTime: '09:00', endTime: '12:00' },
-    { id: 'f4', title: 'Lunch & Walk', category: 'Routine', startTime: '12:00', endTime: '13:00' },
-    { id: 'f5', title: 'GOMYCODE: Module Review', category: 'Coding', startTime: '13:00', endTime: '15:00' },
-    { id: 'f6', title: 'Gym Session', category: 'Fitness', startTime: '15:00', endTime: '16:30' },
-    { id: 'f7', title: 'Reading: \'Atomic Habits\'', category: 'Personal Growth', startTime: '16:30', endTime: '18:00' },
-    { id: 'f8', title: 'Dinner', category: 'Routine', startTime: '18:00', endTime: '19:00' },
-    { id: 'f9', title: 'Portfolio Refinement', category: 'Creative', startTime: '19:00', endTime: '22:00' },
-    { id: 'f10', title: 'Free Time / Social', category: 'Routine', startTime: '22:00', endTime: '00:00' },
-];
+
+export const growthDaySchedule: TimeBlock[] = withIds([
+  { title: 'Wake Up & Prep', startTime: '07:00', endTime: '07:30', category: 'Routine', description: "Time to start the day. Get out of bed, make your bed, and do your morning stretches to wake up your body." },
+  { title: 'Morning Prayer', startTime: '07:30', endTime: '08:00', category: 'Personal Growth', description: "A quiet moment for reflection, gratitude, and setting a positive intention for the day ahead." },
+  { title: 'Breakfast & Rest', startTime: '08:00', endTime: '08:45', category: 'Routine', description: "Fuel your body with a healthy breakfast. Use the rest of the time to relax and mentally prepare for the day." },
+  { title: 'Prep for Gym', startTime: '08:45', endTime: '10:00', category: 'Routine', description: "Get your gym clothes on, pack your bag, and do a light warm-up. Get your mind in the zone for a great workout." },
+  { title: 'Gym Session', startTime: '10:00', endTime: '12:00', category: 'Fitness', description: "Focus on your planned workout. Push your limits, maintain good form, and work towards your fitness goals." },
+  { title: 'Post-Workout & Travel', startTime: '12:00', endTime: '13:00', category: 'Routine', description: "Cool down, stretch, and travel back home. Rehydrate and get ready for the next block." },
+  { title: 'Lunch', startTime: '13:00', endTime: '14:00', category: 'Routine', description: "Refuel with a balanced lunch to support muscle recovery and provide energy for the afternoon." },
+  { title: 'Deep Work: GOMYCODE Self-study', startTime: '14:00', endTime: '18:00', category: 'Coding', description: "Four hours of uninterrupted focus on GOMYCODE materials. Review lessons, work on projects, and solidify your understanding of full-stack development." },
+  { title: 'Creative Work: Project Presentation & Socials', startTime: '18:00', endTime: '19:00', category: 'Creative', description: "Work on your personal brand. Prepare presentations for your projects, create content for social media, and engage with the tech community online." },
+  { title: 'CS50 Coursework', startTime: '19:00', endTime: '20:00', category: 'Coding', description: "Dedicate this hour to Harvard's CS50. Watch lectures, solve problem sets, and deepen your computer science fundamentals." },
+  { title: 'Dinner & Decompress', startTime: '20:00', endTime: '21:00', category: 'Routine', description: "Enjoy your dinner. Use this time to unwind from the day's work. Watch something, listen to music, or just relax." },
+  { title: 'Book Reading', startTime: '21:00', endTime: '22:00', category: 'Personal Growth', description: "Expand your knowledge. Read a chapter from a book on tech, personal development, or any subject that interests you." },
+  { title: 'Flex Time / Wind Down', startTime: '22:00', endTime: '23:00', category: 'Routine', description: "This time is flexible. You can use it to catch up on tasks, pursue a hobby, or simply start winding down for the night." },
+  { title: 'Evening Prayer & Bible Study', startTime: '23:00', endTime: '00:00', category: 'Personal Growth', description: "End the day with reflection and spiritual study. A calm and centered mind promotes restful sleep." },
+]);
+
+export const bootcampDaySchedule: TimeBlock[] = withIds([
+  { title: 'Wake Up & Prep', startTime: '07:00', endTime: '07:30', category: 'Routine', description: "Rise and shine! A consistent wake-up time is key. Prepare yourself for a productive day." },
+  { title: 'Morning Prayer', startTime: '07:30', endTime: '08:00', category: 'Personal Growth', description: "Start your day with mindfulness and gratitude. Set a positive tone for the hours ahead." },
+  { title: 'Breakfast & Tidy Room', startTime: '08:00', endTime: '08:45', category: 'Routine', description: "A good breakfast fuels your brain. Tidying your space creates a clear environment for a clear mind." },
+  { title: 'CS50 Coursework', startTime: '08:45', endTime: '10:45', category: 'Coding', description: "Dive into fundamental computer science concepts with Harvard's CS50. This builds a strong foundation for your developer skills." },
+  { title: 'Creative Work: Design Projects', startTime: '10:45', endTime: '12:30', category: 'Creative', description: "Switch gears to your creative side. Work on UI/UX design projects, build your portfolio, and practice your design skills." },
+  { title: 'Lunch & Prep for Bootcamp', startTime: '12:30', endTime: '13:00', category: 'Routine', description: "Have a nutritious lunch and get everything ready for your GOMYCODE class. Pack your bag and review your notes." },
+  { title: 'Travel to GOMYCODE', startTime: '13:00', endTime: '14:00', category: 'Routine', description: "Time to head out. Use this travel time to listen to a tech podcast or mentally prepare for the class." },
+  { title: 'GOMYCODE: Full-Stack Class', startTime: '14:00', endTime: '18:00', category: 'Coding', description: "Engage fully in the instructor-led session. Ask questions, participate in discussions, and absorb as much as you can." },
+  { title: 'Travel Home', startTime: '18:00', endTime: '19:00', category: 'Routine', description: "On your way back, reflect on what you learned. Identify key takeaways and areas you need to review." },
+  { title: 'Dinner & Decompress', startTime: '19:00', endTime: '20:00', category: 'Routine', description: "You've earned a break. Enjoy your dinner and allow your mind to rest and decompress from the intensive learning." },
+  { title: 'Book Reading', startTime: '20:00', endTime: '21:00', category: 'Personal Growth', description: "Dedicate time to reading. Broaden your perspective with books on technology, design, or personal growth." },
+  { title: 'GOMYCODE: Review & Practice', startTime: '21:00', endTime: '23:00', category: 'Coding', description: "Solidify today's lessons. Review the material, refactor your code, and complete any assigned practice exercises. This is crucial for retention." },
+  { title: 'Evening Prayer & Bible Study', startTime: '23:00', endTime: '00:00', category: 'Personal Growth', description: "Conclude your day with quiet reflection and spiritual nourishment. Prepare for a peaceful night's rest." },
+]);
+
+export const restDaySchedule: TimeBlock[] = withIds([
+  { title: 'Wake Up (No Alarm)', startTime: '07:30', endTime: '08:00', category: 'Routine', description: "Allow your body to wake up naturally. This is key to recovery and listening to your body's needs." },
+  { title: 'Morning Prayer', startTime: '08:00', endTime: '09:00', category: 'Personal Growth', description: "A longer, more relaxed session for spiritual connection and gratitude to start your day of rest." },
+  { title: 'Church / Spiritual Focus', startTime: '09:00', endTime: '12:00', category: 'Personal Growth', description: "Dedicate this time to your spiritual community and practices. A cornerstone of your rest day." },
+  { title: 'Sunday Lunch', startTime: '12:00', endTime: '13:30', category: 'Routine', description: "Enjoy a leisurely and hearty lunch. A time for good food and relaxation, perhaps with family or friends." },
+  { title: 'Afternoon Rest / Nap', startTime: '13:30', endTime: '15:00', category: 'Routine', description: "Recharge your batteries with a nap or quiet rest. This will help you feel refreshed for the week ahead." },
+  { title: 'Book Reading', startTime: '15:00', endTime: '16:30', category: 'Personal Growth', description: "Read for pleasure and knowledge without pressure. Get lost in a good book." },
+  { title: 'Plan The Week Ahead', startTime: '16:30', endTime: '18:00', category: 'Creative', description: "Set yourself up for success. Review your goals, schedule important tasks, and create a clear plan for the upcoming week. This reduces stress and increases focus." },
+  { title: 'Free Time / Family / Friends', startTime: '18:00', endTime: '20:00', category: 'Routine', description: "This time is for connection and enjoyment. Spend it with loved ones or on hobbies that you enjoy." },
+  { title: 'Dinner', startTime: '20:00', endTime: '21:00', category: 'Routine', description: "A relaxed dinner to cap off the day." },
+  { title: 'Relax & Wind Down', startTime: '21:00', endTime: '23:00', category: 'Routine', description: "Ease into the evening. Watch a movie, listen to calming music, or do anything that helps you relax completely." },
+  { title: 'Evening Prayer & Bible Study', startTime: '23:00', endTime: '00:00', category: 'Personal Growth', description: "End your day of rest with a final moment of peace and reflection, preparing you for the new week." },
+]);
 
 // Helper function to calculate duration in hours
 const getDurationInHours = (startTime: string, endTime: string): number => {
@@ -209,107 +224,53 @@ const getDurationInHours = (startTime: string, endTime: string): number => {
 
 // Function to calculate weekly aggregated targets based on schedules
 export const calculateWeeklyTargets = (): AggregatedWeeklyGoal[] => {
-    const aggregatedTargets = new Map<string, { totalHours: number; category: Category; unit: string }>();
+    // FIX: Changed the Map's type for `category` from `Category` to `ScheduleCategory`
+    // This ensures we are storing the string ('Coding') not trying to store an object.
+    const aggregatedTargets = new Map<string, { totalHours: number; category: ScheduleCategory; unit: string }>();
 
-    // Process Bootcamp Day Schedule (3 days/week)
+    // Process Bootcamp Day Schedule (assumed frequency)
     bootcampDaySchedule.forEach(block => {
-        const duration = getDurationInHours(block.startTime, block.endTime);
-        const key = block.title; // Use title as key to aggregate across schedules
-
-        if (aggregatedTargets.has(key)) {
-            aggregatedTargets.get(key)!.totalHours += duration;
-        } else {
-            aggregatedTargets.set(key, { totalHours: duration, category: block.category, unit: 'hours' });
-        }
-    });
-
-    // Process Focus Day Schedule (3 days/week)
-    focusDaySchedule.forEach(block => {
         const duration = getDurationInHours(block.startTime, block.endTime);
         const key = block.title;
 
         if (aggregatedTargets.has(key)) {
             aggregatedTargets.get(key)!.totalHours += duration;
         } else {
+            // This is now type-safe because block.category is a ScheduleCategory string
             aggregatedTargets.set(key, { totalHours: duration, category: block.category, unit: 'hours' });
         }
     });
 
-    // Now, apply the weekly multipliers and create the final AggregatedWeeklyGoal array
-    const finalWeeklyGoals: AggregatedWeeklyGoal[] = [];
+    // Process Growth Day Schedule (assumed frequency)
+    growthDaySchedule.forEach(block => {
+        const duration = getDurationInHours(block.startTime, block.endTime);
+        const key = block.title;
 
-    aggregatedTargets.forEach((data, title) => {
-        let multiplier = 0;
-        let unit = data.unit; // Default unit
-
-        // Determine multiplier based on task type
-        if (['Morning Prayer & Reflection', 'Breakfast & Prep', 'Lunch Break', 'Dinner', 'Plan Next Day & Shutdown', 'Lunch & Walk', 'Free Time / Social'].includes(title)) {
-            multiplier = 7; // Daily recurring tasks
-        } else if (title === 'Gym Session') {
-            multiplier = 6; // Fitness tasks
-        } else if (bootcampDaySchedule.some(b => b.title === title)) {
-            multiplier = 3; // Bootcamp-focused tasks
-        } else if (focusDaySchedule.some(f => f.title === title)) {
-            multiplier = 3; // Growth-focused tasks
-        }
-
-        if (multiplier > 0) {
-            finalWeeklyGoals.push({
-                id: title.toLowerCase().replace(/\s/g, '-').replace(/'/g, ''), // Generate a clean ID
-                title: title,
-                category: data.category, // Include category here
-                currentProgress: 0, // This will be updated by user input or other tracking
-                targetProgress: data.totalHours * multiplier,
-                unit: unit,
-            });
+        if (aggregatedTargets.has(key)) {
+            aggregatedTargets.get(key)!.totalHours += duration;
+        } else {
+            // This is also now type-safe
+            aggregatedTargets.set(key, { totalHours: duration, category: block.category, unit: 'hours' });
         }
     });
-
-    // Ensure specific tasks are included with their correct multipliers if missed by general logic
-    // This is a manual override/addition for clarity and to ensure all prompt items are covered.
-    const specificTasks: { title: string; category: Category; duration: number; multiplier: number; unit: string }[] = [
-        // Daily Recurring Tasks (7 days/week) - ensuring they are correctly counted
-        { title: 'Morning Prayer & Reflection', category: 'Personal Growth', duration: getDurationInHours('07:00', '07:30'), multiplier: 7, unit: 'hours' },
-        { title: 'Breakfast & Prep', category: 'Routine', duration: getDurationInHours('08:30', '09:00'), multiplier: 7, unit: 'hours' },
-        { title: 'Lunch Break', category: 'Routine', duration: getDurationInHours('13:00', '14:00'), multiplier: 7, unit: 'hours' },
-        { title: 'Dinner', category: 'Routine', duration: getDurationInHours('19:30', '20:30'), multiplier: 7, unit: 'hours' }, // Using bootcamp duration
-        { title: 'Plan Next Day & Shutdown', category: 'Routine', duration: getDurationInHours('23:00', '00:00'), multiplier: 7, unit: 'hours' },
-        
-        // Bootcamp-Focused Tasks (3 days/week)
-        { title: 'GOMYCODE: Deep Work Block', category: 'Coding', duration: getDurationInHours('09:00', '13:00'), multiplier: 3, unit: 'hours' },
-        { title: 'GOMYCODE: Labs & Projects', category: 'Coding', duration: getDurationInHours('14:00', '17:00'), multiplier: 3, unit: 'hours' },
-        { title: 'CS50 Coursework', category: 'Coding', duration: getDurationInHours('20:30', '22:00'), multiplier: 3, unit: 'hours' },
-        { title: 'Design Portfolio Work', category: 'Creative', duration: getDurationInHours('18:00', '19:30'), multiplier: 3, unit: 'hours' },
-        { title: 'Reading: \'The Pragmatic Programmer\'', category: 'Personal Growth', duration: getDurationInHours('22:00', '23:00'), multiplier: 3, unit: 'hours' },
-
-        // Growth-Focused Tasks (3 days/week)
-        { title: 'Graphic Design Sprint', category: 'Creative', duration: getDurationInHours('07:30', '09:00'), multiplier: 3, unit: 'hours' },
-        { title: 'Project: Full-Stack App Dev', category: 'Coding', duration: getDurationInHours('09:00', '12:00'), multiplier: 3, unit: 'hours' },
-        { title: 'GOMYCODE: Module Review', category: 'Coding', duration: getDurationInHours('13:00', '15:00'), multiplier: 3, unit: 'hours' },
-        { title: 'Portfolio Refinement', category: 'Creative', duration: getDurationInHours('19:00', '22:00'), multiplier: 3, unit: 'hours' },
-        { title: 'Reading: \'Atomic Habits\'', category: 'Personal Growth', duration: getDurationInHours('16:30', '18:00'), multiplier: 3, unit: 'hours' },
-        
-        // Fitness Tasks (6 days/week)
-        { title: 'Gym Session', category: 'Fitness', duration: getDurationInHours('07:30', '08:30'), multiplier: 6, unit: 'hours' }, // Using bootcamp duration
-    ];
-
-    // Use a map to ensure uniqueness and apply correct multipliers, prioritizing specificTasks
-    const finalTargetsMap = new Map<string, AggregatedWeeklyGoal>();
-
-    specificTasks.forEach(task => {
-        finalTargetsMap.set(task.title, {
-            id: task.title.toLowerCase().replace(/\s/g, '-').replace(/'/g, ''),
-            title: task.title,
-            category: task.category, // Ensure category is set
-            currentProgress: 0, // Default to 0, will be loaded from storage
-            targetProgress: task.duration * task.multiplier,
-            unit: task.unit,
+    
+    // NOTE: The logic below is a simplified aggregation. You might need to adjust multipliers
+    // based on how many "Bootcamp" vs "Growth" days you have in a week.
+    // This is just a placeholder to keep your function working with the new data.
+    const finalWeeklyGoals: AggregatedWeeklyGoal[] = [];
+    aggregatedTargets.forEach((data, title) => {
+         finalWeeklyGoals.push({
+            id: title.toLowerCase().replace(/\s/g, '-').replace(/['&/]/g, ''),
+            title: title,
+            category: data.category,
+            currentProgress: 0,
+            targetProgress: data.totalHours * 3, // Example: Assume 3 days a week for each task type
+            unit: data.unit,
         });
     });
 
-    return Array.from(finalTargetsMap.values());
+    return finalWeeklyGoals;
 };
-
 
 export const wishlistItems: WishlistItem[] = rawWishlistData.map(item => {
     const priceNgn = parseInt(item.price.replace(/[^0-9]/g, ''), 10) || 0;

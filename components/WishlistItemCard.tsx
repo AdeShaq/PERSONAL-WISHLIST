@@ -7,9 +7,9 @@ interface WishlistItemCardProps {
   onCardClick: (item: WishlistItem) => void;
   onDelete: (id: number) => void;
   onEdit: (item: WishlistItem) => void;
-  onToggleStatus: (id: number, currentStatus: 'active' | 'ticked_off') => void; // New prop for ticking off
-  onAddNote: (itemId: number, noteText: string, noteColor: string) => void; // New prop for adding notes
-  onDeleteNote: (itemId: number, noteId: number) => void; // New prop for deleting notes
+  onToggleStatus: (id: number) => void; // Simplified prop for toggling status
+  onAddNote: (itemId: number, noteText: string, noteColor: string) => void;
+  onDeleteNote: (itemId: number, noteId: number) => void;
 }
 
 const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
@@ -22,7 +22,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
   onDeleteNote,
 }) => {
   const [showNoteInput, setShowNoteInput] = useState(false);
-  const [noteText, setNoteText] = useState('');
+  const [noteText, setNoteText] =useState('');
   const [noteColor, setNoteColor] = useState('#FECACA'); // Default light red for notes
 
   const NGN_TO_USD_RATE = 1500; // Assuming this constant is available or passed down
@@ -93,7 +93,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
         <div className="mt-4 flex flex-wrap gap-2">
           {/* Toggle Status Button */}
           <button
-            onClick={(e) => { e.stopPropagation(); onToggleStatus(item.id, item.status === 'active' ? 'active' : 'ticked_off'); }}
+            onClick={(e) => { e.stopPropagation(); onToggleStatus(item.id); }} // FIX: Simplified the call to just pass the ID.
             className={`px-3 py-1 rounded-full text-sm font-semibold transition-colors duration-200
               ${item.status === 'active' ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-gray-600 hover:bg-gray-500 text-white'}
             `}

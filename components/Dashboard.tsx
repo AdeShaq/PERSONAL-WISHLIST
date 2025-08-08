@@ -1,63 +1,65 @@
+// src/components/Dashboard.tsx
+
 import React, { useState, useEffect, useMemo } from 'react';
-import { TimeBlock, AggregatedWeeklyGoal, IndividualGoal, Category } from '../types'; // Import IndividualGoal and Category
+import { TimeBlock, Habit, Book, ProjectTask, GOMYCODEModule, AggregatedWeeklyGoal } from '../types';
 import { gsap } from 'gsap';
+
+// A small, reusable progress bar component for the new UI
+const ProgressBar: React.FC<{ progress: number }> = ({ progress }) => {
+  const progressPercentage = Math.min(100, Math.max(0, progress));
+  return (
+    <div className="w-full bg-gray-500/30 rounded-full h-2 mt-1">
+      <div
+        className="bg-blue-500 h-2 rounded-full"
+        style={{ width: `${progressPercentage}%` }}
+      ></div>
+    </div>
+  );
+};
 
 interface DashboardProps {
   timeBlocks: TimeBlock[];
   weeklyGoals: AggregatedWeeklyGoal[];
-  individualGoals: IndividualGoal[]; // Added individualGoals prop
+  habits: Habit[];
+  books: Book[];
+  projectTasks: ProjectTask[];
+  gomycodeModules: GOMYCODEModule[];
   currentBlock: TimeBlock | null;
   nextBlock: TimeBlock | null;
-  timeToNextBlock: number | null; // in milliseconds
-  onUpdateWeeklyGoalProgress: (goalId: string, progressChange: number) => void; // Added handler for weekly goal progress
+  onMarkComplete: (blockId: string) => void;
+  onViewDetails: (block: TimeBlock) => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
   timeBlocks,
   weeklyGoals,
-  individualGoals, // Destructure individualGoals
+  habits,
+  books,
+  projectTasks,
+  gomycodeModules,
   currentBlock,
   nextBlock,
-  timeToNextBlock,
-  onUpdateWeeklyGoalProgress, // Destructure handler
+  onMarkComplete,
+  onViewDetails,
 }) => {
   const [countdownString, setCountdownString] = useState('');
-  const [showAllGoals, setShowAllGoals] = useState(false); // State for showing all weekly goals
 
-  // Helper to format time to 12-hour format
   const formatTime12Hour = (time24hr: string) => {
+    if (!time24hr) return '';
     const [hour, minute] = time24hr.split(':').map(Number);
     const date = new Date();
     date.setHours(hour, minute);
-    return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
-  };
-
-  // Define color mapping for categories (must match Scheduler.tsx)
-  const categoryColors: Record<Category, string> = {
-    'Coding': 'bg-blue-600',
-    'Creative': 'bg-purple-600',
-    'Fitness': 'bg-green-600',
-    'Personal Growth': 'bg-orange-600',
-    'Routine': 'bg-gray-600',
-  };
-
-  const getCategoryColorClass = (category: Category) => {
-    return categoryColors[category] || 'bg-gray-500'; // Fallback color
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   };
 
   useEffect(() => {
-    if (timeToNextBlock === null || timeToNextBlock <= 0) {
+    if (!nextBlock) {
       setCountdownString('No upcoming blocks today.');
       return;
     }
 
     const calculateAndSetCountdown = () => {
       const now = new Date().getTime();
-      if (!nextBlock) {
-        setCountdownString('No upcoming blocks today.');
-        return;
-      }
-
       const [nextHour, nextMin] = nextBlock.startTime.split(':').map(Number);
       const targetDate = new Date();
       targetDate.setHours(nextHour, nextMin, 0, 0);
@@ -65,7 +67,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       if (targetDate.getTime() < now) {
         targetDate.setDate(targetDate.getDate() + 1);
       }
-
+      
       const difference = targetDate.getTime() - now;
 
       if (difference <= 0) {
@@ -73,150 +75,139 @@ const Dashboard: React.FC<DashboardProps> = ({
         return;
       }
 
-      const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const hours = Math.floor(difference / (1000 * 60 * 60));
       const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((difference % (1000 * 60)) / 1000);
 
-      let countdownParts: string[] = [];
-      if (hours > 0) countdownParts.push(`${hours}h`);
-      if (minutes > 0) countdownParts.push(`${minutes}m`);
-      if (seconds > 0 || countdownParts.length === 0) countdownParts.push(`${seconds}s`);
-
-      setCountdownString(countdownParts.join(' '));
+      setCountdownString(`${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
     };
 
     const interval = setInterval(calculateAndSetCountdown, 1000);
-    calculateAndSetCountdown(); // Initial call
+    calculateAndSetCountdown();
     return () => clearInterval(interval);
-  }, [nextBlock, timeToNextBlock]); // Depend on nextBlock and timeToNextBlock
+  }, [nextBlock]);
 
-  // Determine which weekly goals to display based on showAllGoals state
-  const displayedWeeklyGoals = useMemo(() => {
-    return showAllGoals ? weeklyGoals : weeklyGoals.slice(0, 3);
-  }, [weeklyGoals, showAllGoals]);
+  // --- Calculations for UI based on Screenshot ---
 
-  // Handler for updating weekly goal progress
-  const handleProgressChange = (goalId: string, change: number) => {
-    onUpdateWeeklyGoalProgress(goalId, change);
-  };
+  // Daily Completion
+  const dailyCompletion = useMemo(() => {
+    // Schedule Progress
+    const totalBlocksToday = timeBlocks.length;
+    const completedBlocksToday = timeBlocks.filter(b => b.isCompleted).length;
+    const scheduleProgress = totalBlocksToday > 0 ? (completedBlocksToday / totalBlocksToday) * 100 : 0;
+
+    // Habits Today
+    const todayISO = new Date().toISOString().split('T')[0];
+    const totalHabits = habits.length;
+    const completedHabitsToday = habits.filter(h => h.completionDates.includes(todayISO)).length;
+    
+    return {
+      scheduleProgress,
+      habitsCompleted: completedHabitsToday,
+      habitsTotal: totalHabits,
+    };
+  }, [timeBlocks, habits]);
+
+  // Weekly Goal Progress
+  const weeklyGoalProgress = useMemo(() => {
+    const gomycodeGoal = weeklyGoals.find(g => g.title.includes("GOMYCODE"));
+    const gymGoal = weeklyGoals.find(g => g.title === "Gym Session");
+    
+    const booksFinished = books.filter(b => b.currentPage > 0 && b.currentPage === b.totalPages).length;
+    const portfolioPieces = projectTasks.filter(t => t.status === 'completed').length;
+
+    return {
+      gomycodeCurrent: gomycodeGoal?.currentProgress.toFixed(0) || 0,
+      gomycodeTarget: gomycodeGoal?.targetProgress.toFixed(0) || 30, // Default target from screenshot
+      gymCurrent: gymGoal?.currentProgress.toFixed(0) || 0,
+      gymTarget: gymGoal?.targetProgress.toFixed(0) || 3, // Default target from screenshot
+      booksCurrent: booksFinished,
+      booksTarget: 3, // Target from screenshot
+      portfolioCurrent: portfolioPieces,
+      portfolioTarget: 2, // Target from screenshot
+    };
+  }, [weeklyGoals, books, projectTasks]);
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-8 text-center">
-        Dashboard Overview
-      </h2>
-
-      <div className="flex flex-col lg:flex-row gap-8"> {/* Main flex container for two columns */}
-        {/* Left Column: Current/Next Block & Individual Goals */}
-        <div className="lg:w-1/2 flex flex-col space-y-8">
-          {/* Current and Next Block */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6"> {/* Removed mb-8 as it's now inside flex-col */}
-            <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6 flex flex-col items-center justify-center text-center">
-              <h3 className="text-xl font-bold text-white mb-3">Current Block</h3>
-              {currentBlock ? (
-                <div className={`p-4 rounded-lg w-full ${getCategoryColorClass(currentBlock.category)}`}>
-                  <p className="text-lg font-semibold text-white">{currentBlock.title}</p>
-                  <p className="text-sm text-white/80">{formatTime12Hour(currentBlock.startTime)} - {formatTime12Hour(currentBlock.endTime)}</p>
-                </div>
-              ) : (
-                <p className="text-gray-400">No active block.</p>
-              )}
-            </div>
-
-            <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6 flex flex-col items-center justify-center text-center">
-              <h3 className="text-xl font-bold text-white mb-3">Countdown to Next Block</h3>
-              {nextBlock ? (
-                <>
-                  <div className={`p-4 rounded-lg w-full mb-3 ${getCategoryColorClass(nextBlock.category)}`}>
-                    <p className="text-lg font-semibold text-white">{nextBlock.title}</p>
-                    <p className="text-sm text-white/80">Starts at {formatTime12Hour(nextBlock.startTime)}</p>
-                  </div>
-                  <p className="text-4xl font-extrabold text-teal-300">{countdownString}</p>
-                </>
-              ) : (
-                <p className="text-gray-400">{countdownString}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Individual Goals Section */}
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6 flex-grow">
-            <h2 className="text-2xl font-bold text-white mb-4">Individual Goals</h2>
-            {individualGoals.length > 0 ? (
-              <ul className="space-y-3">
-                {individualGoals.map(goal => (
-                  <li key={goal.id} className="bg-gray-700/50 p-3 rounded-lg flex justify-between items-center">
-                    <span className="text-gray-300">{goal.name}</span>
-                    <span className="text-teal-300 font-semibold">{goal.progress} / {goal.target} {goal.unit}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-gray-400">No individual goals set yet. Go to Tracking to add some!</p>
-            )}
+    <div className="max-w-md mx-auto space-y-8">
+      {/* Now Focusing On Card */}
+      {currentBlock ? (
+        <div className="bg-gray-800 border border-gray-700/50 rounded-2xl shadow-lg p-6 text-center">
+          <p className="text-sm font-medium text-gray-400">Now Focusing On</p>
+          <h2 className="text-3xl font-bold text-blue-300 my-2">{currentBlock.title}</h2>
+          <p className="text-lg text-gray-300">{formatTime12Hour(currentBlock.startTime)} - {formatTime12Hour(currentBlock.endTime)}</p>
+          <div className="flex gap-4 mt-6">
+            <button
+              onClick={() => onViewDetails(currentBlock)}
+              className="flex-1 px-4 py-3 bg-gray-700 text-white font-bold rounded-lg hover:bg-gray-600 transition-colors duration-300"
+            >
+              View Details
+            </button>
+            <button
+              onClick={() => onMarkComplete(currentBlock.id)}
+              disabled={currentBlock.isCompleted}
+              className="flex-1 px-4 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition-colors duration-300 disabled:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {currentBlock.isCompleted ? 'Completed' : 'Mark Complete'}
+            </button>
           </div>
         </div>
+      ) : (
+        <div className="bg-gray-800 border border-gray-700/50 rounded-2xl shadow-lg p-6 text-center">
+            <h2 className="text-xl font-bold text-gray-300">No Active Block</h2>
+            <p className="text-gray-400 mt-2">Enjoy your break!</p>
+        </div>
+      )}
 
-        {/* Right Column: Weekly Goals - Made sticky and scrollable */}
-        <div className="lg:w-1/2 lg:sticky lg:top-8 h-[calc(100vh-10rem)] overflow-y-auto custom-scrollbar"> {/* Adjusted height and added custom-scrollbar */}
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-6">
-            <h2 className="text-2xl font-bold text-white mb-4">Weekly Goals</h2>
-            {weeklyGoals.length > 0 ? (
-              <ul className="space-y-4">
-                {displayedWeeklyGoals.map(goal => {
-                  const progressPercentage = goal.targetProgress > 0 ? (goal.currentProgress / goal.targetProgress) * 100 : 0;
-                  const progressBarColor = progressPercentage >= 100 ? 'bg-green-500' : 'bg-blue-500';
-                  return (
-                    <li key={goal.id} className="bg-gray-700/50 p-4 rounded-lg">
-                      <h3 className="text-lg font-semibold text-white">{goal.title}</h3>
-                      <p className="text-sm text-gray-400">{goal.category}</p> {/* Assuming category is part of AggregatedWeeklyGoal */}
-                      <div className="flex items-center justify-between mt-2">
-                        <span className="text-teal-300 font-bold">{goal.currentProgress} / {goal.targetProgress} {goal.unit}</span>
-                        <div className="flex space-x-2">
-                          <button
-                            onClick={() => handleProgressChange(goal.id, 1)}
-                            className="bg-green-600 text-white p-1 rounded-full hover:bg-green-700 transition"
-                            aria-label={`Increase progress for ${goal.title}`}
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                              <path fillRule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clipRule="evenodd" />
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => handleProgressChange(goal.id, -1)}
-                            className="bg-red-600 text-white p-1 rounded-full hover:bg-red-700 transition"
-                            aria-label={`Decrease progress for ${goal.title}`}
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                              <path fillRule="evenodd" d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clipRule="evenodd" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-                      <div className="w-full bg-gray-600 rounded-full h-2.5 mt-2">
-                        <div
-                          className="bg-teal-500 h-2.5 rounded-full"
-                          style={{ width: `${(goal.currentProgress / goal.targetProgress) * 100}%` }}
-                        ></div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="text-gray-400">No weekly goals defined yet. Schedule your time blocks to generate them!</p>
-            )}
-            {weeklyGoals.length > 3 && (
-              <button
-                onClick={() => setShowAllGoals(!showAllGoals)}
-                className="mt-4 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors duration-200 w-full"
-              >
-                {showAllGoals ? 'Show Less' : 'Show All Goals'}
-              </button>
-            )}
+      {/* Countdown to Next Block */}
+      {nextBlock && (
+        <div className="text-center">
+            <p className="text-sm text-gray-400">Countdown to Next Block</p>
+            <p className="text-5xl font-extrabold text-white my-1">{countdownString}</p>
+            <p className="text-sm text-gray-400">until {nextBlock.title}</p>
+        </div>
+      )}
+
+      {/* Daily Completion Card */}
+      <div className="bg-gray-800 border border-gray-700/50 rounded-2xl shadow-lg p-6 space-y-4">
+        <h3 className="text-xl font-bold text-white">Daily Completion</h3>
+        <div>
+          <div className="flex justify-between items-center text-gray-300">
+            <span>Schedule Progress</span>
+            <span className="font-semibold">{dailyCompletion.scheduleProgress.toFixed(0)}%</span>
           </div>
+          <ProgressBar progress={dailyCompletion.scheduleProgress} />
+        </div>
+        <div>
+          <div className="flex justify-between items-center text-gray-300">
+            <span>Habits Today</span>
+            <span className="font-semibold">{dailyCompletion.habitsCompleted}/{dailyCompletion.habitsTotal}</span>
+          </div>
+          <ProgressBar progress={(dailyCompletion.habitsCompleted / (dailyCompletion.habitsTotal || 1)) * 100} />
         </div>
       </div>
+      
+      {/* Weekly Goal Progress Card */}
+      <div className="bg-gray-800 border border-gray-700/50 rounded-2xl shadow-lg p-6 space-y-3">
+        <h3 className="text-xl font-bold text-white mb-4">Weekly Goal Progress</h3>
+        <div className="flex justify-between items-center text-gray-300 text-lg">
+          <span>GOMYCODE Progress</span>
+          <span className="font-bold text-white">{weeklyGoalProgress.gomycodeCurrent} / {weeklyGoalProgress.gomycodeTarget}</span>
+        </div>
+        <div className="flex justify-between items-center text-gray-300 text-lg">
+          <span>Gym Sessions</span>
+          <span className="font-bold text-white">{weeklyGoalProgress.gymCurrent} / {weeklyGoalProgress.gymTarget}</span>
+        </div>
+        <div className="flex justify-between items-center text-gray-300 text-lg">
+          <span>Books Finished</span>
+          <span className="font-bold text-white">{weeklyGoalProgress.booksCurrent} / {weeklyGoalProgress.booksTarget}</span>
+        </div>
+        <div className="flex justify-between items-center text-gray-300 text-lg">
+          <span>Portfolio Pieces Presented</span>
+          <span className="font-bold text-white">{weeklyGoalProgress.portfolioCurrent} / {weeklyGoalProgress.portfolioTarget}</span>
+        </div>
+      </div>
+
     </div>
   );
 };

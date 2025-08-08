@@ -1,3 +1,5 @@
+// src/components/SavingsTracker.tsx
+
 import React, { useState, useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 
@@ -9,25 +11,33 @@ interface SavingsTrackerProps {
   onRemove: (amountNgn: number, originalCurrency: 'NGN' | 'USD', originalAmount: number) => void;
   onShowHistory: () => void;
   onAddItem: () => void;
-  onResetSavings: () => void; // New prop for resetting savings
+  onResetSavings: () => void;
+  onSetGoal: () => void;
+  onAddCustomCountdown: () => void;
+  onOpenCalculator: () => void;
 }
 
 const SavingsTracker: React.FC<SavingsTrackerProps> = ({
-  totalCostNgn,
-  totalCostUsd,
-  savedAmount,
+  // THIS IS THE FIX: Provide default values of 0.
+  // This prevents the component from crashing if the props are undefined during the initial render.
+  totalCostNgn = 0,
+  totalCostUsd = 0,
+  savedAmount = 0,
   onSave,
   onRemove,
   onShowHistory,
   onAddItem,
-  onResetSavings // Destructure the new prop
+  onResetSavings,
+  onSetGoal,
+  onAddCustomCountdown,
+  onOpenCalculator,
 }) => {
   const [addInputValue, setAddInputValue] = useState('');
   const [removeInputValue, setRemoveInputValue] = useState('');
   const [addInputCurrency, setAddInputCurrency] = useState<'NGN' | 'USD'>('NGN');
   const [removeInputCurrency, setRemoveInputCurrency] = useState<'NGN' | 'USD'>('NGN');
 
-  // Ensure progress never goes below 0%
+  // These calculations are now safe because the props will be 0 instead of undefined.
   const progress = totalCostNgn > 0 ? Math.max(0, (savedAmount / totalCostNgn) * 100) : 0;
   const remainingNgn = totalCostNgn - savedAmount;
 
@@ -38,15 +48,17 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
   const NGN_TO_USD_RATE = 1500;
 
   const formatCurrency = (amount: number, currency: 'NGN' | 'USD') => {
+    const validAmount = isNaN(amount) ? 0 : amount; // Extra safety for formatting
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
-    }).format(Math.round(amount)).replace(currency, '').replace('$', '').trim();
+    }).format(Math.round(validAmount)).replace(currency, '').replace('$', '').trim();
   };
   
   useEffect(() => {
+    // This animation is now safe because `remainingNgn` can no longer be NaN.
     gsap.to(animatedValues.current, {
       duration: 1.2,
       ease: 'power2.out',
@@ -190,16 +202,19 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
       </div>
       
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <button onClick={onAddItem} className="bg-indigo-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-600 transition-colors duration-300 whitespace-nowrap w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
+        <button onClick={onAddItem} className="bg-indigo-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-600 transition-colors duration-300 whitespace-nowrap flex-grow">
             Add Item
         </button>
-        <button onClick={onShowHistory} className="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-500 transition-colors duration-300 whitespace-nowrap w-full sm:w-auto">
+        <button onClick={onShowHistory} className="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-500 transition-colors duration-300 whitespace-nowrap flex-grow">
             View History
         </button>
-        <button onClick={onResetSavings} className="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-500 transition-colors duration-300 whitespace-nowrap w-full sm:w-auto">
+        <button onClick={onOpenCalculator} className="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-500 transition-colors duration-300 whitespace-nowrap flex-grow">
+            Calculator
+        </button>
+        <button onClick={onResetSavings} className="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-gray-500 transition-colors duration-300 whitespace-nowrap flex-grow">
             Reset Savings
-        </button> {/* New Reset Savings button */}
+        </button>
       </div>
     </div>
   );
