@@ -311,24 +311,95 @@ const App: React.FC = () => {
     }
     return 'denied'; // Default to denied if Notifications not supported
   });
+  // State for visual alarm indicator
+  const [showVisualAlarm, setShowVisualAlarm] = useState(false);
 
 
   // Keep track of fired alarms to prevent repeated firing within the same block
   const firedAlarmsRef = useRef<Set<string>>(new Set());
 
   const playSound = useCallback((soundType: 'hardStop' | 'transition' | 'blockStart') => {
-    const play = (synthType: any, note: any, duration: any) => {
-      if (Tone.context.state === 'running') {
-        const synth = new synthType().toDestination();
-        synth.volume.value = alarmVolume; 
-        synth.triggerAttackRelease(note, duration, Tone.now());
-        setTimeout(() => synth.dispose(), 1000);
+    const playDisturbingAlarm = () => {
+      if (Tone.context.state !== 'running') return;
+      
+      // Create multiple synths for layered disturbing sound
+      const synth1 = new Tone.Synth({
+        oscillator: { type: "sawtooth" },
+        envelope: { attack: 0.01, decay: 0.1, sustain: 0.8, release: 0.1 }
+      }).toDestination();
+      
+      const synth2 = new Tone.Synth({
+        oscillator: { type: "square" },
+        envelope: { attack: 0.01, decay: 0.2, sustain: 0.6, release: 0.2 }
+      }).toDestination();
+      
+      const noiseSynth = new Tone.NoiseSynth({
+        noise: { type: "pink" },
+        envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 0.1 }
+      }).toDestination();
+      
+      // Set volume to maximum (0 dB is max, -60 dB is min)
+      const maxVolume = Math.max(-10, alarmVolume); // Ensure it's loud
+      synth1.volume.value = maxVolume;
+      synth2.volume.value = maxVolume;
+      noiseSynth.volume.value = maxVolume - 10; // Slightly quieter noise
+      
+      // Different alarm patterns based on type
+      if (soundType === 'hardStop' || soundType === 'blockStart') {
+        // URGENT ALARM - Very disturbing pattern
+        const urgentPattern = () => {
+          const now = Tone.now();
+          // Rapid fire high-pitched beeps
+          for (let i = 0; i < 8; i++) {
+            synth1.triggerAttackRelease("C6", "32n", now + i * 0.1);
+            synth2.triggerAttackRelease("G5", "32n", now + i * 0.1 + 0.05);
+          }
+          // Add noise bursts
+          for (let i = 0; i < 4; i++) {
+            noiseSynth.triggerAttackRelease("32n", now + i * 0.2);
+          }
+        };
+        
+        // Play the pattern multiple times
+        urgentPattern();
+        setTimeout(urgentPattern, 1000);
+        setTimeout(urgentPattern, 2000);
+        setTimeout(urgentPattern, 3000);
+        
+      } else if (soundType === 'transition') {
+        // WARNING ALARM - Attention-grabbing but less intense
+        const warningPattern = () => {
+          const now = Tone.now();
+          // Alternating high-low pattern
+          synth1.triggerAttackRelease("A5", "8n", now);
+          synth2.triggerAttackRelease("D4", "8n", now + 0.2);
+          synth1.triggerAttackRelease("A5", "8n", now + 0.4);
+          synth2.triggerAttackRelease("D4", "8n", now + 0.6);
+          noiseSynth.triggerAttackRelease("16n", now + 0.8);
+        };
+        
+        // Play pattern twice
+        warningPattern();
+        setTimeout(warningPattern, 1200);
       }
+      
+      // Clean up synths after use
+      setTimeout(() => {
+        synth1.dispose();
+        synth2.dispose();
+        noiseSynth.dispose();
+      }, 5000);
     };
     
     const startAudio = () => {
-        if (soundType === 'hardStop' || soundType === 'blockStart') play(Tone.Synth, "C4", "8n");
-        if (soundType === 'transition') play(Tone.MembraneSynth, "C2", "16n");
+      playDisturbingAlarm();
+      
+      // Add visual alarm indicator
+      setShowVisualAlarm(true);
+      
+      // Flash the visual alarm multiple times
+      const flashDuration = soundType === 'hardStop' || soundType === 'blockStart' ? 4000 : 2400;
+      setTimeout(() => setShowVisualAlarm(false), flashDuration);
     };
 
     if (Tone.context.state !== 'running') {
@@ -1144,6 +1215,57 @@ const App: React.FC = () => {
         onDeleteHistory={handleDeleteCalculationHistory} 
         onClearHistory={handleClearCalculatorHistory} 
       />
+
+      {/* Visual Alarm Indicator */}
+      {showVisualAlarm && (
+        <div className="fixed inset-0 z-[300] pointer-events-none animate-alarm-shake">
+          {/* Full screen red flash overlay */}
+          <div className="absolute inset-0 animate-alarm-flash"></div>
+          
+          {/* Multiple pulsing borders for more chaos */}
+          <div className="absolute inset-2 border-8 border-red-500 rounded-lg animate-ping"></div>
+          <div className="absolute inset-8 border-4 border-yellow-400 rounded-lg animate-ping" style={{ animationDelay: '0.2s' }}></div>
+          <div className="absolute inset-12 border-2 border-orange-500 rounded-lg animate-ping" style={{ animationDelay: '0.4s' }}></div>
+          
+          {/* Center alarm icon with multiple effects */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="bg-red-600 text-white p-8 rounded-full shadow-2xl animate-alarm-pulse">
+              <svg className="w-20 h-20 animate-spin" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+            </div>
+          </div>
+          
+          {/* Large warning text in center */}
+          <div className="absolute inset-0 flex items-center justify-center mt-32">
+            <div className="bg-black bg-opacity-80 text-red-400 px-8 py-4 rounded-lg text-4xl font-black animate-pulse border-4 border-red-500">
+              🚨 ALARM ACTIVE 🚨
+            </div>
+          </div>
+          
+          {/* Corner warning indicators with more chaos */}
+          <div className="absolute top-4 left-4 bg-red-600 text-white px-6 py-3 rounded-lg font-black text-xl animate-bounce border-4 border-yellow-400">
+            ⚠️ URGENT
+          </div>
+          <div className="absolute top-4 right-4 bg-red-600 text-white px-6 py-3 rounded-lg font-black text-xl animate-bounce border-4 border-yellow-400" style={{ animationDelay: '0.1s' }}>
+            URGENT ⚠️
+          </div>
+          <div className="absolute bottom-4 left-4 bg-red-600 text-white px-6 py-3 rounded-lg font-black text-xl animate-bounce border-4 border-yellow-400" style={{ animationDelay: '0.2s' }}>
+            ⚠️ URGENT
+          </div>
+          <div className="absolute bottom-4 right-4 bg-red-600 text-white px-6 py-3 rounded-lg font-black text-xl animate-bounce border-4 border-yellow-400" style={{ animationDelay: '0.3s' }}>
+            URGENT ⚠️
+          </div>
+          
+          {/* Additional flashing elements */}
+          <div className="absolute top-1/2 left-8 transform -translate-y-1/2 bg-yellow-400 text-black px-4 py-2 rounded-full font-bold animate-ping">
+            🔔
+          </div>
+          <div className="absolute top-1/2 right-8 transform -translate-y-1/2 bg-yellow-400 text-black px-4 py-2 rounded-full font-bold animate-ping" style={{ animationDelay: '0.5s' }}>
+            🔔
+          </div>
+        </div>
+      )}
 
       {/* Sticky Back to Top Button */}
       {showBackToTop && (
