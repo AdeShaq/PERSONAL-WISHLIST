@@ -77,7 +77,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -85,7 +85,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden"
+        className="glass-morphism w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6 border-b border-gray-700 flex justify-between items-center">
@@ -110,7 +110,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemName"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="e.g., Macbook Pro 2021"
               required
             />
@@ -122,7 +122,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemPriceNgn"
               value={priceNgn === 0 ? '' : priceNgn}
               onChange={(e) => setPriceNgn(parseInt(e.target.value) || 0)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="e.g., 1400000"
               required
               min="0"
@@ -135,7 +135,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemImage"
               value={image}
               onChange={(e) => setImage(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="e.g., https://placehold.co/400x300/4F46E5/ffffff?text=Macbook+Pro"
             />
           </div>
@@ -145,7 +145,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemDescription"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="Provide a detailed description of the item, its features, and how it helps your workflow."
               rows={4}
             />
@@ -157,7 +157,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemJijiUrl"
               value={jijiUrl}
               onChange={(e) => setJijiUrl(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="e.g., https://jiji.ng/..."
             />
           </div>
@@ -168,7 +168,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemResellerName"
               value={resellerName}
               onChange={(e) => setResellerName(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="e.g., Mac Center"
             />
           </div>
@@ -179,7 +179,7 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
               id="itemResellerUrl"
               value={resellerUrl}
               onChange={(e) => setResellerUrl(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               placeholder="e.g., https://www.maccenter.com.ng/"
             />
           </div>
@@ -187,13 +187,13 @@ const ItemFormModal: React.FC<ItemFormModalProps> = ({ onClose, onSave, itemToEd
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors duration-300"
+              className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors duration-300 liquid-glass"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-3 bg-teal-500 text-white font-bold rounded-lg hover:bg-teal-600 transition-colors duration-300"
+              className="px-6 py-3 bg-[#38BDF8] text-white font-bold rounded-lg hover:bg-[#27A8E8] transition-colors duration-300 liquid-glass"
             >
               {itemToEdit ? 'Save Changes' : 'Add Item'}
             </button>

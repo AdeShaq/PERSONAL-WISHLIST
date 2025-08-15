@@ -13,7 +13,7 @@ const CalculatorButton: React.FC<{
 }> = ({ onClick, className = '', children, span = 'col-span-1', row = 'row-span-1' }) => (
   <button
     onClick={onClick}
-    className={`flex items-center justify-center h-20 text-3xl font-light rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-colors duration-200 ${span} ${row} ${className}`}
+    className={`flex items-center justify-center h-20 text-3xl font-light rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-blue-500 transition-colors duration-200 ${span} ${row} ${className} liquid-glass`}
   >
     {children}
   </button>
@@ -119,8 +119,8 @@ const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClose, hist
   if (!isOpen) return null;
 
   return (
-    <div ref={backdropRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0" onClick={onClose}>
-      <div ref={modalRef} className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <div ref={backdropRef} className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0" onClick={onClose}>
+      <div ref={modalRef} className="glass-morphism w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="p-6 border-b border-gray-700 flex justify-between items-center">
           <h2 className="text-2xl font-bold text-white">Calculator</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-white transition" aria-label="Close modal">
@@ -142,25 +142,25 @@ const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClose, hist
               <CalculatorButton onClick={() => handleMemory('M-')} className="bg-gray-800 hover:bg-gray-700 text-gray-300">M-</CalculatorButton>
               <CalculatorButton onClick={() => handleMemory('MR')} className="bg-gray-800 hover:bg-gray-700 text-gray-300">MR</CalculatorButton>
               
-              <CalculatorButton onClick={handleClear} className="bg-gray-800 hover:bg-gray-700 text-blue-400">C</CalculatorButton>
-              <CalculatorButton onClick={() => handleInput('/')} className="bg-gray-800 hover:bg-gray-700 text-blue-400">÷</CalculatorButton>
-              <CalculatorButton onClick={() => handleInput('*')} className="bg-gray-800 hover:bg-gray-700 text-blue-400">×</CalculatorButton>
-              <CalculatorButton onClick={handleBackspace} className="bg-gray-800 hover:bg-gray-700 text-blue-400">⌫</CalculatorButton>
+              <CalculatorButton onClick={handleClear} className="bg-gray-800 hover:bg-gray-700 text-[#38BDF8]">C</CalculatorButton>
+              <CalculatorButton onClick={() => handleInput('/')} className="bg-gray-800 hover:bg-gray-700 text-[#38BDF8]">÷</CalculatorButton>
+              <CalculatorButton onClick={() => handleInput('*')} className="bg-gray-800 hover:bg-gray-700 text-[#38BDF8]">×</CalculatorButton>
+              <CalculatorButton onClick={handleBackspace} className="bg-gray-800 hover:bg-gray-700 text-[#38BDF8]">⌫</CalculatorButton>
 
               <CalculatorButton onClick={() => handleInput('7')} className="bg-gray-700 hover:bg-gray-600 text-white">7</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('8')} className="bg-gray-700 hover:bg-gray-600 text-white">8</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('9')} className="bg-gray-700 hover:bg-gray-600 text-white">9</CalculatorButton>
-              <CalculatorButton onClick={() => handleInput('-')} className="bg-gray-800 hover:bg-gray-700 text-blue-400">-</CalculatorButton>
+              <CalculatorButton onClick={() => handleInput('-')} className="bg-gray-800 hover:bg-gray-700 text-[#38BDF8]">-</CalculatorButton>
 
               <CalculatorButton onClick={() => handleInput('4')} className="bg-gray-700 hover:bg-gray-600 text-white">4</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('5')} className="bg-gray-700 hover:bg-gray-600 text-white">5</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('6')} className="bg-gray-700 hover:bg-gray-600 text-white">6</CalculatorButton>
-              <CalculatorButton onClick={() => handleInput('+')} className="bg-gray-800 hover:bg-gray-700 text-blue-400">+</CalculatorButton>
+              <CalculatorButton onClick={() => handleInput('+')} className="bg-gray-800 hover:bg-gray-700 text-[#38BDF8]">+</CalculatorButton>
 
               <CalculatorButton onClick={() => handleInput('1')} className="bg-gray-700 hover:bg-gray-600 text-white">1</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('2')} className="bg-gray-700 hover:bg-gray-600 text-white">2</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('3')} className="bg-gray-700 hover:bg-gray-600 text-white">3</CalculatorButton>
-              <CalculatorButton onClick={handleEquals} row="row-span-2" className="bg-blue-500 hover:bg-blue-600 text-white">=</CalculatorButton>
+              <CalculatorButton onClick={handleEquals} row="row-span-2" className="bg-[#38BDF8] hover:bg-[#27A8E8] text-white">=</CalculatorButton>
 
               <CalculatorButton onClick={() => handleInput('%')} className="bg-gray-700 hover:bg-gray-600 text-white">%</CalculatorButton>
               <CalculatorButton onClick={() => handleInput('0')} className="bg-gray-700 hover:bg-gray-600 text-white">0</CalculatorButton>
@@ -176,7 +176,7 @@ const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClose, hist
                 history.map((calc, index) => (
                   <div key={index} className="flex justify-between items-center bg-gray-600 p-2 rounded-md">
                     <span className="text-gray-200 text-lg font-mono break-all">{calc}</span>
-                    <button onClick={() => onDeleteHistory(index)} className="p-1 rounded-full text-gray-400 hover:bg-red-500/20 hover:text-red-400 transition flex-shrink-0 ml-2" aria-label={`Delete calculation: ${calc}`}>
+                    <button onClick={() => onDeleteHistory(index)} className="p-1 rounded-full text-gray-400 hover:bg-red-500/20 hover:text-red-400 transition flex-shrink-0 ml-2 liquid-glass" aria-label={`Delete calculation: ${calc}`}>
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                     </button>
                   </div>
@@ -186,7 +186,7 @@ const CalculatorModal: React.FC<CalculatorModalProps> = ({ isOpen, onClose, hist
               )}
             </div>
             {history.length > 0 && (
-              <button onClick={onClearHistory} className="mt-4 w-full px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors duration-300">Clear History</button>
+              <button onClick={onClearHistory} className="mt-4 w-full px-4 py-2 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors duration-300 liquid-glass">Clear History</button>
             )}
           </div>
         </div>

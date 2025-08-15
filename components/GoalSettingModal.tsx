@@ -48,7 +48,7 @@ const GoalSettingModal: React.FC<GoalSettingModalProps> = ({ isOpen, onClose, on
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -56,7 +56,7 @@ const GoalSettingModal: React.FC<GoalSettingModalProps> = ({ isOpen, onClose, on
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl p-6 w-full max-w-md"
+        className="glass-morphism p-6 w-full max-w-md"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-0 border-b border-gray-700 flex justify-between items-center mb-4">
@@ -80,7 +80,7 @@ const GoalSettingModal: React.FC<GoalSettingModalProps> = ({ isOpen, onClose, on
               value={newGoalAmount === 0 ? '' : newGoalAmount}
               onChange={(e) => setNewGoalAmount(parseInt(e.target.value) || 0)}
               placeholder="Enter new goal amount"
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-400 focus:border-teal-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#38BDF8] focus:border-[#38BDF8] outline-none"
               min="0"
               required
             />
@@ -89,13 +89,13 @@ const GoalSettingModal: React.FC<GoalSettingModalProps> = ({ isOpen, onClose, on
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors duration-300"
+              className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors duration-300 liquid-glass"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-3 bg-teal-500 text-white font-bold rounded-lg hover:bg-teal-600 transition-colors duration-300"
+              className="px-6 py-3 bg-[#38BDF8] text-white font-bold rounded-lg hover:bg-[#27A8E8] transition-colors duration-300 liquid-glass"
             >
               Set Goal
             </button>

@@ -60,7 +60,7 @@ const CustomCountdownModal: React.FC<CustomCountdownModalProps> = ({ isOpen, onC
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -68,7 +68,7 @@ const CustomCountdownModal: React.FC<CustomCountdownModalProps> = ({ isOpen, onC
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl p-6 w-full max-w-md"
+        className="glass-morphism p-6 w-full max-w-md"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-0 border-b border-gray-700 flex justify-between items-center mb-4">
@@ -92,7 +92,7 @@ const CustomCountdownModal: React.FC<CustomCountdownModalProps> = ({ isOpen, onC
               value={countdownName}
               onChange={(e) => setCountdownName(e.target.value)}
               placeholder="e.g., Project Deadline"
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#818CF8] focus:border-[#818CF8] outline-none"
               required
             />
           </div>
@@ -103,7 +103,7 @@ const CustomCountdownModal: React.FC<CustomCountdownModalProps> = ({ isOpen, onC
               id="countdownDate"
               value={countdownDate}
               onChange={(e) => setCountdownDate(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white focus:ring-2 focus:ring-[#818CF8] focus:border-[#818CF8] outline-none"
               required
             />
           </div>
@@ -114,7 +114,7 @@ const CustomCountdownModal: React.FC<CustomCountdownModalProps> = ({ isOpen, onC
               id="countdownTime"
               value={countdownTime}
               onChange={(e) => setCountdownTime(e.target.value)}
-              className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none"
+              className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white focus:ring-2 focus:ring-[#818CF8] focus:border-[#818CF8] outline-none"
               required
             />
           </div>
@@ -122,13 +122,13 @@ const CustomCountdownModal: React.FC<CustomCountdownModalProps> = ({ isOpen, onC
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors duration-300"
+              className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors duration-300 liquid-glass"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-3 bg-purple-500 text-white font-bold rounded-lg hover:bg-purple-600 transition-colors duration-300"
+              className="px-6 py-3 bg-[#818CF8] text-white font-bold rounded-lg hover:bg-[#6A75E9] transition-colors duration-300 liquid-glass"
             >
               Add Countdown
             </button>

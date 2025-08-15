@@ -22,19 +22,19 @@ const ConfirmationModal: React.FC<ConfirmationModalProps> = ({ isOpen, message, 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70">
-      <div className="bg-gray-800 border border-gray-700 rounded-lg shadow-xl p-6 max-w-sm w-full text-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+      <div className="glass-morphism p-6 max-w-sm w-full text-center">
         <p className="text-white text-lg mb-6">{message}</p>
         <div className="flex justify-center gap-4">
           <button
             onClick={onConfirm}
-            className="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors duration-200"
+            className="px-6 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors duration-200 liquid-glass"
           >
             Delete
           </button>
           <button
             onClick={onCancel}
-            className="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors duration-200"
+            className="px-6 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors duration-200 liquid-glass"
           >
             Cancel
           </button>
@@ -132,7 +132,7 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
       {/* Main Modal Backdrop and Content */}
       <div
         ref={backdropRef}
-        className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black bg-opacity-50 opacity-0" // Increased z-index for backdrop
+        className="fixed inset-0 z-40 flex items-center justify-center p-4 modal-backdrop opacity-0" // Increased z-index for backdrop
         onClick={handleClose}
         role="dialog"
         aria-modal="true"
@@ -140,7 +140,7 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
       >
         <div
           ref={modalRef}
-          className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col"
+          className="glass-morphism w-full max-w-md max-h-[80vh] flex flex-col"
           onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside the modal
         >
           <div className="p-6 border-b border-gray-700 flex justify-between items-center">
@@ -176,7 +176,7 @@ const SavingsHistoryModal: React.FC<SavingsHistoryModalProps> = ({ history, onCl
                     </div>
                     <button 
                       onClick={() => handleDeleteClick(record.id)} // Call the new handler
-                      className="p-2 rounded-full text-gray-500 hover:bg-red-500/20 hover:text-red-400 transition-all duration-200"
+                      className="p-2 rounded-full text-gray-500 hover:bg-red-500/20 hover:text-red-400 transition-all duration-200 liquid-glass"
                       aria-label={`Delete entry of ${formatAmountWithSymbol(record.originalAmount, record.originalCurrency)}`}
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">

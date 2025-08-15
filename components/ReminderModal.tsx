@@ -121,13 +121,13 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-black bg-opacity-80">
+    <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 modal-backdrop">
       <div 
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden"
+        className="glass-morphism max-w-2xl w-full max-h-[90vh] overflow-hidden"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-700 bg-gradient-to-r from-purple-600 to-blue-600">
+        <div className="px-6 py-4 border-b border-gray-700 bg-gradient-to-r from-[#818CF8] to-[#38BDF8]">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-white flex items-center">
               <span className="text-3xl mr-3">⏰</span>
@@ -156,7 +156,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Take medication, Call mom, Workout..."
-              className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+              className="w-full px-4 py-3 bg-[#334155] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#818CF8] focus:border-transparent"
               maxLength={100}
             />
           </div>
@@ -171,7 +171,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Additional details about this reminder..."
               rows={3}
-              className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+              className="w-full px-4 py-3 bg-[#334155] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#818CF8] focus:border-transparent resize-none"
               maxLength={500}
             />
           </div>
@@ -183,7 +183,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
               id="recurring"
               checked={isRecurring}
               onChange={(e) => setIsRecurring(e.target.checked)}
-              className="w-5 h-5 text-purple-600 bg-gray-700 border-gray-600 rounded focus:ring-purple-500 focus:ring-2"
+              className="w-5 h-5 text-[#818CF8] bg-gray-700 border-gray-600 rounded focus:ring-[#818CF8] focus:ring-2"
             />
             <label htmlFor="recurring" className="text-gray-300 font-medium">
               Recurring Reminder
@@ -203,7 +203,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   min={new Date().toISOString().split('T')[0]}
-                  className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-3 bg-[#334155] border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#818CF8] focus:border-transparent"
                 />
               </div>
             )}
@@ -217,7 +217,7 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                className="w-full px-4 py-3 bg-[#334155] border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-[#818CF8] focus:border-transparent"
               />
             </div>
           </div>
@@ -234,9 +234,9 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
                     key={day.key}
                     type="button"
                     onClick={() => handleDayToggle(day.key)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    className={`px-4 py-2 rounded-lg font-medium transition-colors liquid-glass ${
                       recurringDays.includes(day.key)
-                        ? 'bg-purple-600 text-white'
+                        ? 'bg-[#818CF8] text-white'
                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                     }`}
                   >
@@ -252,13 +252,13 @@ const ReminderModal: React.FC<ReminderModalProps> = ({ isOpen, onClose, onSave, 
             <button
               type="button"
               onClick={handleClose}
-              className="px-6 py-3 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors font-medium"
+              className="px-6 py-3 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors font-medium liquid-glass"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg hover:from-purple-700 hover:to-blue-700 transition-colors font-medium flex items-center"
+              className="px-6 py-3 bg-gradient-to-r from-[#818CF8] to-[#38BDF8] text-white rounded-lg hover:from-[#6A75E9] hover:to-[#27A8E8] transition-colors font-medium flex items-center liquid-glass"
             >
               <span className="mr-2">💾</span>
               {reminderToEdit ? 'Update Reminder' : 'Create Reminder'}

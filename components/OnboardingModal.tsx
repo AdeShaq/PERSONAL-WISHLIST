@@ -234,15 +234,15 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose, onCo
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black bg-opacity-80">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 modal-backdrop">
       <div 
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] h-[90vh] flex flex-col overflow-hidden"
+        className="glass-morphism max-w-2xl w-full max-h-[90vh] h-[90vh] flex flex-col overflow-hidden"
       >
         {/* Progress Bar */}
         <div className="h-2 bg-gray-700 flex-shrink-0">
           <div 
-            className="h-full bg-gradient-to-r from-teal-500 to-blue-500 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-[#38BDF8] to-[#818CF8] transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -253,7 +253,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose, onCo
             <h2 className="text-2xl font-bold">{step.title}</h2>
             <button
               onClick={handleSkip}
-              className="text-white hover:text-gray-200 transition-colors"
+              className="text-white hover:text-gray-200 transition-colors liquid-glass"
             >
               Skip Tour
             </button>
@@ -292,7 +292,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose, onCo
                   <h3 className="text-lg font-semibold text-white mb-3">Key Features:</h3>
                   {step.features.map((feature, index) => (
                     <div key={index} className="flex items-start space-x-3">
-                      <div className="w-2 h-2 bg-teal-400 rounded-full mt-2 flex-shrink-0" />
+                      <div className="w-2 h-2 bg-[#38BDF8] rounded-full mt-2 flex-shrink-0" />
                       <p className="text-gray-300">{feature}</p>
                     </div>
                   ))}
@@ -319,7 +319,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose, onCo
           <button
             onClick={handlePrevious}
             disabled={currentStep === 0}
-            className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors liquid-glass"
           >
             Previous
           </button>
@@ -329,7 +329,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose, onCo
               <div
                 key={index}
                 className={`w-2 h-2 rounded-full transition-colors ${
-                  index === currentStep ? 'bg-teal-500' : 'bg-gray-600'
+                  index === currentStep ? 'bg-[#38BDF8]' : 'bg-gray-600'
                 }`}
               />
             ))}
@@ -337,7 +337,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose, onCo
 
           <button
             onClick={handleNext}
-            className="px-6 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition-colors"
+            className="px-6 py-2 bg-[#38BDF8] text-white rounded-lg hover:bg-[#27A8E8] transition-colors liquid-glass"
           >
             {currentStep === onboardingSteps.length - 1 ? 'Get Started' : 'Next'}
           </button>

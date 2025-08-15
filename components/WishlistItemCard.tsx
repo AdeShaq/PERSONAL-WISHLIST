@@ -59,7 +59,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
   return (
     <div
       id={`wishlist-item-${item.id}`} // ID for quick navigation scrolling
-      className={`bg-gray-800 border border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden relative
+      className={`glass-morphism liquid-glass overflow-hidden relative
         ${item.status === 'ticked_off' ? 'opacity-60 border-green-500' : ''}
         ${item.status === 'deleted' ? 'opacity-30 border-red-500' : ''}
       `}
@@ -78,11 +78,11 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
         src={item.image}
         alt={item.name}
         className="w-full h-56 object-cover"
-        onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src='https://placehold.co/400x300/6B7280/ffffff?text=No+Img'; }}
+        onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src='https://placehold.co/400x300/334155/ffffff?text=No+Img'; }}
       />
       <div className="p-6">
         <h2 className="text-xl font-bold text-white mb-2">{item.name}</h2>
-        <p className="text-3xl font-extrabold text-teal-300">
+        <p className="text-3xl font-extrabold text-[#38BDF8]">
           <span className="text-lg">₦</span>{formatCurrency(item.priceNgn, 'NGN')}
         </p>
         <p className="text-sm text-gray-400">
@@ -104,7 +104,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
           {/* Edit Button */}
           <button
             onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-            className="px-3 py-1 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold transition-colors duration-200"
+            className="px-3 py-1 rounded-full bg-[#38BDF8] hover:bg-[#27A8E8] text-white text-sm font-semibold transition-colors duration-200"
           >
             Edit
           </button>
@@ -120,7 +120,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
           {/* Add Note Button */}
           <button
             onClick={handleToggleNoteInput}
-            className="px-3 py-1 rounded-full bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold transition-colors duration-200"
+            className="px-3 py-1 rounded-full bg-[#818CF8] hover:bg-[#6A75E9] text-white text-sm font-semibold transition-colors duration-200"
           >
             {showNoteInput ? 'Cancel Note' : 'Add Note'}
           </button>
@@ -133,7 +133,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               placeholder="Write your note here..."
-              className="w-full p-2 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-400 outline-none"
+              className="w-full p-2 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#818CF8] outline-none"
               rows={2}
             />
             <div className="flex items-center gap-2">
@@ -144,7 +144,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
                 onChange={(e) => setNoteColor(e.target.value)}
                 className="w-8 h-8 rounded-full cursor-pointer border-none"
               />
-              <button type="submit" className="ml-auto px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">
+              <button type="submit" className="ml-auto px-4 py-2 bg-[#818CF8] text-white rounded-lg hover:bg-[#6A75E9] text-sm">
                 Save Note
               </button>
             </div>

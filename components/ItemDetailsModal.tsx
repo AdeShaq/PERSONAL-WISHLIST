@@ -68,7 +68,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0"
       onClick={onClose} // Close on single click on backdrop
       onDoubleClick={onDoubleClick} // Close on double click anywhere in backdrop
       role="dialog"
@@ -77,7 +77,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="glass-morphism w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()} // Prevent backdrop click from closing when clicking inside modal content
         onDoubleClick={onDoubleClick} // Close on double click inside modal content
       >
@@ -98,9 +98,9 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
             src={item.image}
             alt={item.name}
             className="w-full h-64 object-cover rounded-lg mb-6"
-            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src='https://placehold.co/600x400/6B7280/ffffff?text=No+Img'; }}
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src='https://placehold.co/600x400/334155/ffffff?text=No+Img'; }}
           />
-          <p className="text-4xl font-extrabold text-teal-300 mb-4">
+          <p className="text-4xl font-extrabold text-[#38BDF8] mb-4">
             <span className="text-xl">₦</span>{formatCurrency(item.priceNgn, 'NGN')}
             <span className="text-lg text-gray-400 ml-3">${formatCurrency(item.priceUsd, 'USD')}</span>
           </p>
@@ -115,7 +115,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                 href={item.jijiUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
+                className="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-[#818CF8] hover:bg-[#6A75E9] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200 liquid-glass"
               >
                 View/Buy
               </a>
@@ -125,7 +125,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                 href={item.resellerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-base font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors duration-200"
+                className="inline-flex items-center justify-center px-6 py-3 border border-gray-300 text-base font-medium rounded-md shadow-sm text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors duration-200 liquid-glass"
               >
                 Buy from {item.resellerName}
               </a>
@@ -136,7 +136,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
           <div className="mt-6 border-t border-gray-700 pt-6">
             <button
               onClick={handleToggleNoteInput}
-              className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold transition-colors duration-200 mb-4"
+              className="px-4 py-2 rounded-lg bg-[#818CF8] hover:bg-[#6A75E9] text-white font-semibold transition-colors duration-200 mb-4 liquid-glass"
             >
               {showNoteInput ? 'Cancel Note' : 'Add a Note'}
             </button>
@@ -147,7 +147,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   placeholder="Write your note here..."
-                  className="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-400 outline-none"
+                  className="w-full p-3 rounded-lg bg-[#334155] border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#818CF8] outline-none"
                   rows={3}
                 />
                 <div className="flex items-center gap-3">
@@ -158,7 +158,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                     onChange={(e) => setNoteColor(e.target.value)}
                     className="w-10 h-10 rounded-full cursor-pointer border-none"
                   />
-                  <button type="submit" className="ml-auto px-5 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 font-semibold">
+                  <button type="submit" className="ml-auto px-5 py-2 bg-[#818CF8] text-white rounded-lg hover:bg-[#6A75E9] font-semibold liquid-glass">
                     Save Note
                   </button>
                 </div>

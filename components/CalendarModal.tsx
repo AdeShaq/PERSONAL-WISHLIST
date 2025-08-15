@@ -201,7 +201,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -209,7 +209,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col"
+        className="glass-morphism w-full max-w-4xl max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6 border-b border-gray-700 flex justify-between items-center">
@@ -228,7 +228,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
           {/* Calendar View */}
           <div className="flex-grow bg-gray-700/50 p-4 rounded-lg shadow-inner">
             <div className="flex justify-between items-center mb-4">
-              <button onClick={handlePrevMonth} className="text-teal-300 hover:text-teal-400 transition">
+              <button onClick={handlePrevMonth} className="text-[#38BDF8] hover:text-[#27A8E8] transition liquid-glass">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
@@ -236,7 +236,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
               <h3 className="text-xl font-bold text-white">
                 {months[month]} {year}
               </h3>
-              <button onClick={handleNextMonth} className="text-teal-300 hover:text-teal-400 transition">
+              <button onClick={handleNextMonth} className="text-[#38BDF8] hover:text-[#27A8E8] transition liquid-glass">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -267,7 +267,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
                       setEditingNoteId(null);
                     }
                   }}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-300 mb-4"
+                  className="px-4 py-2 bg-[#818CF8] text-white rounded-lg hover:bg-[#6A75E9] transition-colors duration-300 mb-4 liquid-glass"
                 >
                   {showNoteForm ? 'Cancel Note' : 'Add/Edit Note'}
                 </button>
@@ -281,7 +281,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
                         value={noteText}
                         onChange={(e) => setNoteText(e.target.value)}
                         placeholder="What's happening on this day?"
-                        className="w-full p-2 rounded-lg bg-gray-600 border border-gray-500 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-400 outline-none"
+                        className="w-full p-2 rounded-lg bg-[#334155] border border-gray-500 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#818CF8] outline-none"
                         rows={3}
                         required
                       />
@@ -295,7 +295,7 @@ const CalendarModal: React.FC<CalendarModalProps> = ({
                         onChange={(e) => setNoteColor(e.target.value)}
                         className="w-8 h-8 rounded-full cursor-pointer border-none"
                       />
-                      <button type="submit" className="ml-auto px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">
+                      <button type="submit" className="ml-auto px-4 py-2 bg-[#818CF8] text-white rounded-lg hover:bg-[#6A75E9] text-sm liquid-glass">
                         {editingNoteId ? 'Update Note' : 'Save Note'}
                       </button>
                     </div>

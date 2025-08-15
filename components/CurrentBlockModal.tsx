@@ -59,12 +59,12 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black bg-opacity-70 modal-backdrop"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 modal-backdrop"
       onClick={onClose} // Close on backdrop click
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl p-6 w-full max-w-2xl transform transition-all duration-300 ease-out max-h-[90vh] overflow-y-auto"
+        className="glass-morphism p-6 w-full max-w-2xl transform transition-all duration-300 ease-out max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()} // Prevent closing when clicking inside the modal
       >
         <div className="flex justify-between items-center mb-6">
@@ -105,7 +105,7 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
           {/* What to do during this block */}
           {block.description && (
             <div className="bg-gray-700/50 rounded-lg p-4">
-              <h4 className="text-lg font-semibold text-teal-300 mb-3">What to focus on:</h4>
+              <h4 className="text-lg font-semibold text-[#38BDF8] mb-3">What to focus on:</h4>
               <p className="text-gray-300 leading-relaxed">{block.description}</p>
             </div>
           )}
@@ -165,7 +165,7 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
                 onMarkComplete(block.id);
                 onClose();
               }}
-              className="flex-1 px-6 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition-colors duration-300 flex items-center justify-center"
+              className="flex-1 px-6 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition-colors duration-300 flex items-center justify-center liquid-glass"
             >
               <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -175,7 +175,7 @@ const CurrentBlockModal: React.FC<CurrentBlockModalProps> = ({ isOpen, onClose, 
           )}
           <button
             onClick={onClose}
-            className="flex-1 px-6 py-3 bg-teal-500 text-white font-bold rounded-lg hover:bg-teal-600 transition-colors duration-300"
+            className="flex-1 px-6 py-3 bg-[#38BDF8] text-white font-bold rounded-lg hover:bg-[#27A8E8] transition-colors duration-300 liquid-glass"
           >
             Got It!
           </button>

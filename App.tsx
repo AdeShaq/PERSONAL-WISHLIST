@@ -24,7 +24,6 @@ import HabitTracker from './components/HabitTracker';
 import Settings from './components/Settings';
 import CurrentBlockModal from './components/CurrentBlockModal';
 import Navbar from './components/Navbar';
-import MobileNavigation from './components/MobileNavigation';
 import CalculatorModal from './components/CalculatorModal';
 import OnboardingModal from './components/OnboardingModal';
 import ReminderModal, { Reminder } from './components/ReminderModal';
@@ -1552,7 +1551,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="bg-gray-900 min-h-screen font-poppins text-white relative">
+    <div className="bg-[#0D1117] min-h-screen text-[#E2E8F0] relative">
       <OnboardingModal 
         isOpen={showOnboarding}
         onClose={() => setShowOnboarding(false)}
@@ -1562,12 +1561,6 @@ const App: React.FC = () => {
         currentPage={currentPage}
         currentTrackingSubTab={trackingSubTab}
         onPageChange={handlePageChange}
-      />
-
-      {/* Mobile Navigation */}
-      <MobileNavigation
-        currentPage={currentPage}
-        setCurrentPage={handlePageChange}
       />
 
       {/* Main Content Area - Conditionally render based on currentPage */}
@@ -1597,7 +1590,7 @@ const App: React.FC = () => {
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-4">
               Personal Wishlist
             </h1>
-            <h2 className="text-2xl md:text-3xl font-bold text-teal-300 mb-8">
+            <h2 className="text-2xl md:text-3xl font-bold text-[#38BDF8] mb-8">
               Savings Tracker
             </h2>
             
@@ -1638,13 +1631,13 @@ const App: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       onClick={() => setIsAllNotesModalOpen(true)}
-                      className="bg-purple-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-purple-600 transition-colors duration-300 text-sm"
+                      className="bg-[#818CF8] text-white font-bold py-2 px-4 rounded-lg hover:bg-[#6A75E9] transition-colors duration-300 text-sm"
                     >
                       View All Notes
                     </button>
                     <button
                       onClick={() => setIsCalendarModalOpen(true)}
-                      className="bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-600 transition-colors duration-300 text-sm"
+                      className="bg-[#38BDF8] text-white font-bold py-2 px-4 rounded-lg hover:bg-[#27A8E8] transition-colors duration-300 text-sm"
                     >
                       Calendar
                     </button>
@@ -1710,7 +1703,7 @@ const App: React.FC = () => {
                 key={tab.key}
                 onClick={() => setTrackingSubTab(tab.key)}
                 className={`px-4 py-2 rounded-lg font-medium transition-colors duration-200 ${
-                  trackingSubTab === tab.key ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-700'
+                  trackingSubTab === tab.key ? 'bg-[#38BDF8] text-white' : 'text-gray-300 hover:bg-[#334155]'
                 }`}
               >
                 {tab.label}
@@ -1787,14 +1780,14 @@ const App: React.FC = () => {
                 setReminderToEdit(null);
                 setIsReminderModalOpen(true);
               }}
-              className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold rounded-lg hover:from-purple-700 hover:to-blue-700 transition-colors duration-300 flex items-center space-x-2 shadow-lg"
+              className="px-6 py-3 bg-gradient-to-r from-[#818CF8] to-[#38BDF8] text-white font-bold rounded-lg hover:from-[#6A75E9] hover:to-[#27A8E8] transition-colors duration-300 flex items-center space-x-2 shadow-lg"
             >
               <span className="text-xl">➕</span>
               <span>New Reminder</span>
             </button>
           </div>
           
-          <div className="bg-gray-900 rounded-2xl p-6 shadow-2xl">
+          <div className="bg-[#1a202c] rounded-2xl p-6 shadow-2xl">
             <ReminderList
               reminders={reminders}
               onEdit={handleEditReminder}
@@ -1848,35 +1841,37 @@ const App: React.FC = () => {
       )}
 
       {/* Modals */}
-      {selectedItem && <ItemDetailsModal item={selectedItem} onClose={handleCloseModals} onDoubleClick={handleCloseModals} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
-      {isHistoryModalOpen && <SavingsHistoryModal history={savingsHistory} onClose={handleCloseModals} onDelete={handleDeleteRecord} ngnToUsdRate={ngnToUsdRate} />}
-      {isFormModalOpen && <ItemFormModal onClose={handleCloseModals} onSave={handleSaveItem} itemToEdit={itemToEdit} />}
-      {isGoalSettingModalOpen && <GoalSettingModal isOpen={isGoalSettingModalOpen} onClose={handleCloseModals} onSetGoal={handleSetNewGoal} currentTotalCostNgn={totalCostNgn} />}
-      {isCustomCountdownModalOpen && <CustomCountdownModal isOpen={isCustomCountdownModalOpen} onClose={handleCloseModals} onAddCustomCountdown={handleAddCustomCountdown} />}
-      {isAllNotesModalOpen && <AllNotesModal isOpen={isAllNotesModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
-      {isCalendarModalOpen && <CalendarModal isOpen={isCalendarModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
-      <CurrentBlockModal 
-        isOpen={showCurrentBlockModal} 
-        onClose={() => setShowCurrentBlockModal(false)} 
-        block={currentBlockDetails} 
-        onMarkComplete={handleMarkBlockComplete}
-      />
-      
-      <CalculatorModal 
-        isOpen={isCalculatorModalOpen} 
-        onClose={handleCloseModals} 
-        history={calculatorHistory} 
-        onAddHistory={handleAddCalculationToHistory} 
-        onDeleteHistory={handleDeleteCalculationHistory} 
-        onClearHistory={handleClearCalculatorHistory} 
-      />
+      <div className="modal-backdrop">
+        {selectedItem && <ItemDetailsModal item={selectedItem} onClose={handleCloseModals} onDoubleClick={handleCloseModals} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
+        {isHistoryModalOpen && <SavingsHistoryModal history={savingsHistory} onClose={handleCloseModals} onDelete={handleDeleteRecord} ngnToUsdRate={ngnToUsdRate} />}
+        {isFormModalOpen && <ItemFormModal onClose={handleCloseModals} onSave={handleSaveItem} itemToEdit={itemToEdit} />}
+        {isGoalSettingModalOpen && <GoalSettingModal isOpen={isGoalSettingModalOpen} onClose={handleCloseModals} onSetGoal={handleSetNewGoal} currentTotalCostNgn={totalCostNgn} />}
+        {isCustomCountdownModalOpen && <CustomCountdownModal isOpen={isCustomCountdownModalOpen} onClose={handleCloseModals} onAddCustomCountdown={handleAddCustomCountdown} />}
+        {isAllNotesModalOpen && <AllNotesModal isOpen={isAllNotesModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
+        {isCalendarModalOpen && <CalendarModal isOpen={isCalendarModalOpen} onClose={handleCloseModals} wishlist={wishlist} onAddNote={handleAddNote} onDeleteNote={handleDeleteNote} />}
+        <CurrentBlockModal
+          isOpen={showCurrentBlockModal}
+          onClose={() => setShowCurrentBlockModal(false)}
+          block={currentBlockDetails}
+          onMarkComplete={handleMarkBlockComplete}
+        />
 
-      <ReminderModal
-        isOpen={isReminderModalOpen}
-        onClose={handleCloseModals}
-        onSave={handleSaveReminder}
-        reminderToEdit={reminderToEdit}
-      />
+        <CalculatorModal
+          isOpen={isCalculatorModalOpen}
+          onClose={handleCloseModals}
+          history={calculatorHistory}
+          onAddHistory={handleAddCalculationToHistory}
+          onDeleteHistory={handleDeleteCalculationHistory}
+          onClearHistory={handleClearCalculatorHistory}
+        />
+
+        <ReminderModal
+          isOpen={isReminderModalOpen}
+          onClose={handleCloseModals}
+          onSave={handleSaveReminder}
+          reminderToEdit={reminderToEdit}
+        />
+      </div>
 
       {/* Visual Alarm Indicator */}
       {showVisualAlarm && (
@@ -1933,7 +1928,7 @@ const App: React.FC = () => {
       {showBackToTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-8 left-8 bg-teal-500 text-white p-4 rounded-full shadow-lg hover:bg-teal-600 transition-colors duration-300 z-40 animate-bounce"
+          className="fixed bottom-8 left-8 bg-[#38BDF8] text-white p-4 rounded-full shadow-lg hover:bg-[#27A8E8] transition-colors duration-300 z-40 animate-bounce"
           aria-label="Back to top"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

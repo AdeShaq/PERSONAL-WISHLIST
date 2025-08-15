@@ -104,7 +104,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop opacity-0"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -112,7 +112,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
     >
       <div
         ref={modalRef}
-        className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col"
+        className="glass-morphism w-full max-w-2xl max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6 border-b border-gray-700 flex justify-between items-center">
@@ -137,7 +137,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
                 setShowAddNoteForm(true); // Otherwise, open form for new note
               }
             }}
-            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-300 mb-4"
+            className="px-4 py-2 bg-[#818CF8] text-white rounded-lg hover:bg-[#6A75E9] transition-colors duration-300 mb-4 liquid-glass"
           >
             {editingNoteId ? 'Cancel Edit' : showAddNoteForm ? 'Cancel New Note' : 'Add New Note'}
           </button>
@@ -151,7 +151,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
                   id="noteItemSelect"
                   value={selectedItemId || ''}
                   onChange={(e) => setSelectedItemId(parseInt(e.target.value))}
-                  className="w-full p-2 rounded-lg bg-gray-600 border border-gray-500 text-white focus:ring-2 focus:ring-purple-400 outline-none"
+                  className="w-full p-2 rounded-lg bg-[#334155] border border-gray-500 text-white focus:ring-2 focus:ring-[#818CF8] outline-none"
                   required
                   disabled={!!editingNoteId} // Disable if editing, as item association shouldn't change
                 >
@@ -171,7 +171,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
                   value={newNoteText}
                   onChange={(e) => setNewNoteText(e.target.value)}
                   placeholder="Type your note here..."
-                  className="w-full p-2 rounded-lg bg-gray-600 border border-gray-500 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-400 outline-none"
+                  className="w-full p-2 rounded-lg bg-[#334155] border border-gray-500 text-white placeholder-gray-400 focus:ring-2 focus:ring-[#818CF8] outline-none"
                   rows={3}
                   required
                 />
@@ -185,7 +185,7 @@ const AllNotesModal: React.FC<AllNotesModalProps> = ({
                   onChange={(e) => setNewNoteColor(e.target.value)}
                   className="w-8 h-8 rounded-full cursor-pointer border-none"
                 />
-                <button type="submit" className="ml-auto px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">
+                <button type="submit" className="ml-auto px-4 py-2 bg-[#818CF8] text-white rounded-lg hover:bg-[#6A75E9] text-sm liquid-glass">
                   {editingNoteId ? 'Save Changes' : 'Save New Note'}
                 </button>
               </div>
