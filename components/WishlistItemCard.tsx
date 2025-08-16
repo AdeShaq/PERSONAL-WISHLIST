@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 
 interface WishlistItemCardProps {
   item: WishlistItem;
+  ngnToUsdRate: number;
   onCardClick: (item: WishlistItem) => void;
   onDelete: (id: number) => void;
   onEdit: (item: WishlistItem) => void;
@@ -14,6 +15,7 @@ interface WishlistItemCardProps {
 
 const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
   item,
+  ngnToUsdRate,
   onCardClick,
   onDelete,
   onEdit,
@@ -24,8 +26,6 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [noteText, setNoteText] =useState('');
   const [noteColor, setNoteColor] = useState('#FECACA'); // Default light red for notes
-
-  const NGN_TO_USD_RATE = 1500; // Assuming this constant is available or passed down
 
   const formatCurrency = (amount: number, currency: 'NGN' | 'USD') => {
     return new Intl.NumberFormat('en-US', {
@@ -61,15 +61,14 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
       id={`wishlist-item-${item.id}`} // ID for quick navigation scrolling
       className={`bg-gray-800 border border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden relative
         ${item.status === 'ticked_off' ? 'opacity-60 border-green-500' : ''}
-        ${item.status === 'deleted' ? 'opacity-30 border-red-500' : ''}
       `}
       onClick={() => onCardClick(item)}
     >
-      {/* Status Overlay for Ticked Off/Deleted */}
-      {item.status !== 'active' && (
+      {/* Status Overlay for Ticked Off */}
+      {item.status === 'ticked_off' && (
         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10">
           <span className="text-white text-2xl font-bold uppercase">
-            {item.status === 'ticked_off' ? 'Achieved!' : 'Archived'}
+            Achieved!
           </span>
         </div>
       )}
@@ -86,7 +85,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
           <span className="text-lg">₦</span>{formatCurrency(item.priceNgn, 'NGN')}
         </p>
         <p className="text-sm text-gray-400">
-          ${formatCurrency(item.priceUsd, 'USD')}
+          ${formatCurrency(item.priceNgn / ngnToUsdRate, 'USD')}
         </p>
 
         {/* Action Buttons */}

@@ -6,15 +6,13 @@ export interface WishlistItemNote {
 }
 
 // A specific type for the status of a wishlist item
-export type WishlistItemStatus = 'active' | 'ticked_off' | 'deleted' | 'hidden';
+export type WishlistItemStatus = 'active' | 'ticked_off' | 'hidden';
 
 // Corrected WishlistItem to match the data in constant.ts and component usage
 export interface WishlistItem {
   id: number;
   name: string;
-  price: string; // The formatted price string, e.g., "₦1,400,000"
   priceNgn: number;
-  priceUsd: number;
   jijiUrl: string;
   resellerUrl: string;
   resellerName: string;

@@ -5,7 +5,6 @@ import { gsap } from 'gsap';
 
 interface SavingsTrackerProps {
   totalCostNgn: number;
-  totalCostUsd: number;
   savedAmount: number;
   ngnToUsdRate: number;
   onSave: (amountNgn: number, originalCurrency: 'NGN' | 'USD', originalAmount: number) => void;
@@ -20,7 +19,6 @@ interface SavingsTrackerProps {
 
 const SavingsTracker: React.FC<SavingsTrackerProps> = ({
   totalCostNgn = 0,
-  totalCostUsd = 0,
   savedAmount = 0,
   ngnToUsdRate = 1500,
   onSave,
@@ -107,7 +105,7 @@ const SavingsTracker: React.FC<SavingsTrackerProps> = ({
           <p className="text-2xl font-bold text-white">
             <span className="text-lg">₦</span>{formatCurrency(totalCostNgn, 'NGN')}
           </p>
-          <p className="text-sm text-gray-400">${formatCurrency(totalCostUsd, 'USD')}</p>
+          <p className="text-sm text-gray-400">${formatCurrency(totalCostNgn / ngnToUsdRate, 'USD')}</p>
         </div>
         <div className="bg-green-500/10 p-4 rounded-lg">
           <h3 className="text-sm font-semibold text-green-300 uppercase tracking-wider">Saved</h3>

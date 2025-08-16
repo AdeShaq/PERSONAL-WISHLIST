@@ -1088,18 +1088,17 @@ const App: React.FC = () => {
     });
   };
   
-  const handleSaveItem = (itemData: Omit<WishlistItem, 'id' | 'priceUsd' | 'status' | 'notes'>, id?: number) => {
+  const handleSaveItem = (itemData: Omit<WishlistItem, 'id' | 'status' | 'notes'>, id?: number) => {
     if (id) {
       setWishlist(prev => prev.map(item =>
         item.id === id
-          ? { ...item, ...itemData, priceUsd: itemData.priceNgn / NGN_TO_USD_RATE }
+          ? { ...item, ...itemData }
           : item
       ));
     } else {
       const newWishlistItem: WishlistItem = {
           ...itemData,
           id: Date.now(),
-          priceUsd: itemData.priceNgn / NGN_TO_USD_RATE,
           status: 'active',
           notes: [],
       };
@@ -1109,14 +1108,10 @@ const App: React.FC = () => {
   };
 
   const handleDeleteItem = (id: number) => {
-      setWishlist(prev => prev.map(item => 
-        item.id === id ? { ...item, status: 'deleted' } : item
-      ));
+    if (window.confirm('Are you sure you want to permanently delete this item?')) {
+      setWishlist(prev => prev.filter(item => item.id !== id));
+    }
   };
-
-  const handlePermanentDelete = useCallback((id: number) => {
-    setWishlist(prev => prev.filter(item => item.id !== id));
-  }, []);
 
   const handleToggleItemStatus = (id: number, currentStatus: 'active' | 'ticked_off') => {
     setWishlist(prev => prev.map(item =>
@@ -1126,7 +1121,7 @@ const App: React.FC = () => {
     ));
   };
 
-  const handleReactivateItem = useCallback((id: number, currentStatus: 'ticked_off' | 'deleted') => {
+  const handleReactivateItem = useCallback((id: number) => {
     setWishlist(prev => prev.map(item =>
       item.id === id ? { ...item, status: 'active' } : item
     ));
@@ -1319,7 +1314,7 @@ const App: React.FC = () => {
   };
   
   const activeWishlistItems = useMemo(() => wishlist.filter(item => item.status === 'active'), [wishlist]);
-  const archiveWishlistItems = useMemo(() => wishlist.filter(item => item.status !== 'active'), [wishlist]);
+  const archiveWishlistItems = useMemo(() => wishlist.filter(item => item.status === 'ticked_off'), [wishlist]);
 
   const { currentBlock, nextBlock, timeToNextBlock } = useMemo(() => {
     const now = new Date();
@@ -1623,7 +1618,6 @@ const App: React.FC = () => {
                 <SavingsTracker
                   savedAmount={savedAmount}
                   totalCostNgn={totalCostNgn}
-                  totalCostUsd={totalCostUsd}
                   ngnToUsdRate={ngnToUsdRate}
                   onSave={handleSave}
                   onRemove={handleRemove}
@@ -1664,6 +1658,7 @@ const App: React.FC = () => {
                   <WishlistItemCard
                     key={item.id}
                     item={item}
+                    ngnToUsdRate={ngnToUsdRate}
                     onCardClick={() => handleOpenDetailsModal(item)}
                     onDelete={() => handleDeleteItem(item.id)}
                     onEdit={() => handleOpenFormModal(item)}
@@ -1676,7 +1671,6 @@ const App: React.FC = () => {
               <ArchiveList
                 items={archiveWishlistItems}
                 onReactivate={handleReactivateItem}
-                onPermanentDelete={handlePermanentDelete}
               />
             </div>
           </div>
