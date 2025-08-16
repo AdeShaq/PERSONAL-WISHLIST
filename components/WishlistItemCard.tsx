@@ -59,9 +59,9 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
   return (
     <div
       id={`wishlist-item-${item.id}`} // ID for quick navigation scrolling
-      className={`bg-gray-800 border border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden relative
-        ${item.status === 'ticked_off' ? 'opacity-60 border-green-500' : ''}
-        ${item.status === 'deleted' ? 'opacity-30 border-red-500' : ''}
+      className={`glass-morphism rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden relative
+        ${item.status === 'ticked_off' ? 'opacity-60' : ''}
+        ${item.status === 'deleted' ? 'opacity-30' : ''}
       `}
       onClick={() => onCardClick(item)}
     >
@@ -81,11 +81,11 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
         onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src='https://placehold.co/400x300/6B7280/ffffff?text=No+Img'; }}
       />
       <div className="p-6">
-        <h2 className="text-xl font-bold text-white mb-2">{item.name}</h2>
-        <p className="text-3xl font-extrabold text-teal-300">
+        <h2 className="text-xl font-bold text-primary mb-2">{item.name}</h2>
+        <p className="text-3xl font-extrabold text-accent-blue">
           <span className="text-lg">₦</span>{formatCurrency(item.priceNgn, 'NGN')}
         </p>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-secondary">
           ${formatCurrency(item.priceUsd, 'USD')}
         </p>
 
@@ -104,7 +104,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
           {/* Edit Button */}
           <button
             onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-            className="px-3 py-1 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold transition-colors duration-200"
+            className="px-3 py-1 rounded-full bg-accent-blue hover:bg-blue-700 text-white text-sm font-semibold transition-colors duration-200"
           >
             Edit
           </button>
@@ -120,7 +120,7 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
           {/* Add Note Button */}
           <button
             onClick={handleToggleNoteInput}
-            className="px-3 py-1 rounded-full bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold transition-colors duration-200"
+            className="px-3 py-1 rounded-full bg-accent-purple hover:bg-purple-700 text-white text-sm font-semibold transition-colors duration-200"
           >
             {showNoteInput ? 'Cancel Note' : 'Add Note'}
           </button>
@@ -133,18 +133,18 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
               placeholder="Write your note here..."
-              className="w-full p-2 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-400 outline-none"
+              className="w-full p-2 rounded-lg bg-surface border border-secondary text-primary placeholder-secondary focus:ring-2 focus:ring-accent-purple outline-none"
               rows={2}
             />
             <div className="flex items-center gap-2">
-              <label className="text-gray-400 text-sm">Color:</label>
+              <label className="text-secondary text-sm">Color:</label>
               <input
                 type="color"
                 value={noteColor}
                 onChange={(e) => setNoteColor(e.target.value)}
                 className="w-8 h-8 rounded-full cursor-pointer border-none"
               />
-              <button type="submit" className="ml-auto px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">
+              <button type="submit" className="ml-auto px-4 py-2 bg-accent-purple text-white rounded-lg hover:bg-purple-700 text-sm">
                 Save Note
               </button>
             </div>
@@ -154,13 +154,13 @@ const WishlistItemCard: React.FC<WishlistItemCardProps> = ({
         {/* Display Notes */}
         {item.notes && item.notes.length > 0 && (
           <div className="mt-4 space-y-2">
-            <h4 className="text-sm font-semibold text-gray-300">Notes:</h4>
+            <h4 className="text-sm font-semibold text-secondary">Notes:</h4>
             {item.notes.map(note => (
-              <div key={note.id} className="relative p-3 rounded-lg text-sm text-gray-900" style={{ backgroundColor: note.color }}>
+              <div key={note.id} className="relative p-3 rounded-lg text-sm text-primary" style={{ backgroundColor: note.color, mixBlendMode: 'difference' }}>
                 {note.text}
                 <button
                   onClick={(e) => handleDeleteNoteClick(e, note.id)}
-                  className="absolute top-1 right-1 text-gray-700 hover:text-gray-900 bg-white bg-opacity-50 rounded-full p-1"
+                  className="absolute top-1 right-1 text-primary hover:text-white bg-black bg-opacity-20 rounded-full p-1"
                   aria-label="Delete note"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -49,7 +49,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, currentTrackingSubTab, onP
         // This ensures non-tracking pages have an undefined subTab.
         onClick={() => handleNavClick(item.page, item.subTab)}
         className={`w-full text-left md:w-auto md:text-center px-4 py-3 md:py-2 rounded-lg font-medium transition-colors duration-200 ${
-          isActive ? 'bg-teal-600 text-white' : 'text-gray-300 hover:bg-gray-700'
+          isActive ? 'bg-accent-blue text-white' : 'text-secondary hover:bg-surface'
         }`}
       >
         {item.label}
@@ -58,12 +58,12 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage, currentTrackingSubTab, onP
   };
 
   return (
-    <nav className="hidden md:block sticky top-0 z-50 bg-gray-800 border-b border-gray-700">
+    <nav className="hidden md:block sticky top-0 z-50 glass-morphism">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo/Brand */}
           <div className="flex-shrink-0 flex items-center gap-2 cursor-pointer" onClick={() => handleNavClick('home')}>
-            <svg className="h-8 w-8 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="h-8 w-8 text-accent-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <h1 className="text-xl md:text-2xl font-bold tracking-tight hidden sm:block">
